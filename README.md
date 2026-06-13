@@ -118,8 +118,24 @@ pinned to the **installed wheel / running server**, not documentation — doc in
 wrong several times in different directions; reading the source/transport settled each.
 See [docs/DECISIONS.md](docs/DECISIONS.md) D9.
 
-## Open next
+## Next — the milestone, then breadth
 
+Everything above is proven against a `StubPolicy` (a learnable Bernoulli), which has **no
+residual stream**. The stated objective — watching a real model learn tool-use — is unmet
+until a transformer is in the loop. So the next move is **vertical, not horizontal**:
+
+1. **Put a real model (Gemma-3-4B-class) in the loop** on the three existing envs
+   (geocoder / physics / solver). Run the learning transient and point the instrumented tap
+   at **real activations** — watch the residual stream represent "correct tool vs wrong tool"
+   *while the policy is still getting it wrong*. That readout is the result this stack exists
+   to produce; nothing built so far substitutes for it.
+2. **Re-check replay determinism at the *model forward* boundary** before trusting any
+   instrumented readout. The pin's byte-identical guarantee covered *tool responses* (D2); with
+   a real model, exact replay now also depends on a deterministic forward — sampling seed,
+   kernel nondeterminism, batching. This is the cross-backend determinism concern resurfacing at
+   the model edge, and it's the most likely thing to quietly break "the tap reproduces the rollout."
+
+Only after that, breadth/infra:
 - More envs (four hooks each): dem/tides (pinned-reference), her/maritime (record-set F1).
 - Multi-server routing in the harness (server→URL map) for envs calling >1 fleet server.
 - `chuk-artifacts`-backed pin store (replace the in-memory/file stubs).

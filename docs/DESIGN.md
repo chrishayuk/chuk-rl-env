@@ -61,6 +61,14 @@ Live data is captured **once, offline, rate-limited** (the fleet servers enforce
 e.g. Nominatim's 1 req/s + User-Agent), pinned, then trained against. `env_version` in the key
 means changing ground truth invalidates the cache rather than serving a stale reward.
 
+**Caveat for the model-forward boundary.** The pin makes *tool responses* byte-identical on
+replay — it does **not** make the model's forward deterministic. Today's `StubPolicy` has no
+forward, so the instrumented tap is trivially exact. With a real model in the loop, exact replay
+(and therefore any trustworthy instrumented readout) additionally requires a deterministic forward:
+fixed sampling seed, batch-invariant kernels, controlled batching. Verify forward determinism the
+moment a model is wired, before trusting the tap — this is the cross-backend determinism concern
+(cf. D2) resurfacing at the model edge.
+
 ## Fleet transport (D13)
 
 All fleet servers serve **Streamable HTTP at `/mcp`**. So the harness holds **one** generic
@@ -91,7 +99,10 @@ the chuk spine uses streamable-HTTP directly and needs no shim.
 
 - **P0 — done.** harness · `MCPToolEnv` · `GeocoderEnv` (live-captured) · GRPO loop + instrumented tap.
 - **P1 — in progress.** independent-GT envs (`PhysicsEnv`, `SolverEnv`) · curriculum · the generic
-  MCP client (D13). Remaining: dem/tides/her/maritime envs; the verifiers adapter; multi-server routing.
+  MCP client (D13). **The milestone that turns scaffold → instrument: a real model (Gemma-3-4B-class)
+  in the loop on the existing envs, instrumenting real activations on the learning transient** —
+  prioritised over breadth (everything so far is proven against a stub with no residual stream).
+  Remaining breadth: dem/tides/her/maritime envs; the verifiers adapter; multi-server routing.
 - **P2.** maritime/coastal-heritage agent pipelines; `chuk-sandbox` if a code-exec env is added.
 - **P3.** lift the placement/routing into a shared core with LARQL tight-tier dispatch.
 
