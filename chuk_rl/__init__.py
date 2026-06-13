@@ -8,6 +8,14 @@ a prime-rl reimplementation.
 from .curriculum import train_with_curriculum
 from .grpo import collect_rollout, group_relative_advantages, place_from_prompt
 from .instrument import instrument_rollout, select_for_instrumentation
+from .llm_policy import (
+    EpisodeMetrics,
+    LLMPolicy,
+    aggregate,
+    chuk_llm_policy,
+    llm_rollout,
+    parse_action,
+)
 from .policy import Decision, Rollout, StubPolicy
 
 __all__ = [
@@ -20,4 +28,10 @@ __all__ = [
     "select_for_instrumentation",
     "instrument_rollout",
     "train_with_curriculum",
+    "LLMPolicy",
+    "EpisodeMetrics",
+    "llm_rollout",
+    "aggregate",
+    "parse_action",
+    "chuk_llm_policy",
 ]

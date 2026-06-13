@@ -90,6 +90,7 @@ PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" physics_demo.py     # independen
 PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" solver_demo.py      # graded difficulty (D14)
 PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" train_demo.py       # GRPO: learns, then flattens
 PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" curriculum_demo.py  # difficulty ratchets with skill
+PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" llm_policy_demo.py  # real text policy (mock); parseability/tool-use metrics
 
 # live fleet over the REAL MCP transport (auto-starts chuk-mcp-geocoder; one-time live Nominatim):
 PYTHONPATH=.:"$GYM/src" "$GEO/.venv/bin/python" capture_then_score_demo.py
@@ -125,11 +126,16 @@ Everything above is proven against a `StubPolicy` (a learnable Bernoulli), which
 residual stream**. The stated objective — watching a real model learn tool-use — is unmet
 until a transformer is in the loop. So the next move is **vertical, not horizontal**:
 
-1. **Put a real model (Gemma-3-4B-class) in the loop** on the three existing envs
-   (geocoder / physics / solver). Run the learning transient and point the instrumented tap
-   at **real activations** — watch the residual stream represent "correct tool vs wrong tool"
-   *while the policy is still getting it wrong*. That readout is the result this stack exists
-   to produce; nothing built so far substitutes for it.
+1. **A real model in the loop.** This forks:
+   - **A — text policy (machinery built, mock-proven).** `chuk_rl.LLMPolicy` (`chuk-llm`-backed)
+     drives the envs through an action grammar with **parseability-rate and tool-use-rate as
+     first-class metrics** (`llm_policy_demo.py`). The open step is a real-model run —
+     `chuk_llm_policy(provider=…, model=…)` — to get an actual model's parseability/tool-use
+     rates (does a real LLM emit parseable tool calls here at all?). Needs API keys/cost.
+   - **B — instrument real activations (blocked).** Watching the residual stream needs a
+     **local-weights** stack (torch/transformers/Gemma-3-4B/hardware — none present) *and* the
+     **LARQL instrumented forward** (not in this workspace). Gate: locate the LARQL forward hook.
+     This is the result the stack exists to produce; nothing built so far substitutes for it.
 2. **Re-check replay determinism at the *model forward* boundary** before trusting any
    instrumented readout. The pin's byte-identical guarantee covered *tool responses* (D2); with
    a real model, exact replay now also depends on a deterministic forward — sampling seed,
