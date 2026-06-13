@@ -45,7 +45,12 @@ async def instrument_rollout(env, rollout: Rollout) -> dict[str, Any]:
     bridge = env.fleet.bridge
     before = getattr(bridge, "live_calls", None)
 
-    await env.reset(seed=rollout.seed)
+    # Replay the EXACT episode (same seed AND difficulty), or the regenerated task differs
+    # and the replay is no longer byte-identical (D2/D10).
+    reset_kwargs: dict[str, Any] = {"seed": rollout.seed}
+    if rollout.difficulty is not None:
+        reset_kwargs["difficulty"] = rollout.difficulty
+    await env.reset(**reset_kwargs)
     reward = None
     for a in rollout.action_seq:
         _, reward, _, _, _ = await env.step(a)

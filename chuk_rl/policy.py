@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass
@@ -35,6 +36,8 @@ class Rollout:
     action_seq: list[str]       # exact env actions (for pinned replay / instrumentation)
     reward: float
     snapshot_version: str = ""
+    difficulty: Any = None       # reset difficulty — required so the instrumented tap replays
+                                 # the EXACT episode (byte-identical, D2/D10), not a default one
 
 
 class StubPolicy:

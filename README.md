@@ -61,6 +61,7 @@ that raises on any live attempt — proving the scored rollout reads only the pi
 | `FakeGeocoderBridge` / `NoLiveBridge` | test/demo bridges |
 | `HttpMcpBridge` (generic MCP-over-HTTP) | shape only |
 | `PhysicsEnv` — independent analytic GT (pendulum) | **real, runs** (D12) |
+| `SolverEnv` — independent GT (assignment), graded difficulty | **real, runs** (D14) |
 | `chuk_rl` minimal GRPO loop + post-hoc instrumented tap | **real, runs** (stub policy) |
 
 ```bash
@@ -68,6 +69,9 @@ that raises on any live attempt — proving the scored rollout reads only the pi
 PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" train_demo.py
 # P1 — independent analytic GT: catches a faithful report of a wrong tool; graded reward:
 PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" physics_demo.py
+# P1 — graded difficulty (D14): greedy's optimality gap grows with n, so curriculum has
+# something to climb (unlike the pendulum's fixed 1-bit task):
+PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" solver_demo.py
 ```
 
 ## Status: P0 complete, P1 begun
@@ -79,11 +83,14 @@ Two reward regimes now exist and behave as D12 predicts: geocoder (tool-fidelity
 once competent; physics (independent analytic GT) catches faithful-but-wrong answers and
 gives graded partial credit.
 
-## Next
+## Next (ratified §7 order)
 
-- More independent-GT envs (solver: exact constraint check; dem/tides: pinned reference) as
-  four-hook `MCPToolEnv` subclasses.
-- Wire `CurriculumScheduler` (gym-core) into the loop — the lever that sustains the gradient
-  past fixed-difficulty plateau.
-- Promote the fake bridges to real fleet clients (geocoder done; physics via the same pattern).
-- This dir is **not a git repo** — `git init` for a real fallback on future deletions.
+1. ~~`git init`~~ ✓ — repo now under version control.
+2. ~~Graded task distribution (D14)~~ ✓ — `SolverEnv` (assignment, optimality-gap reward;
+   greedy's gap grows with n).
+3. **Wire `CurriculumScheduler` (gym-core) over `SolverEnv`'s difficulty** — now that a real
+   difficulty axis exists, advance >0.8 / retreat <0.3 has something to climb (D14).
+4. **D13 MCP-client refactor** — replace the per-server fake/real bridges with one
+   `mcp.ClientSession` (streamable-HTTP) + per-server config, keeping the pin wrapper. Net code
+   deletion. Verify the fleet servers speak streamable-HTTP (not legacy SSE) first.
+- Then: dem/tides (pinned-reference) envs; promote remaining fake bridges to the real client.

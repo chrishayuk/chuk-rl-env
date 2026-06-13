@@ -7,6 +7,12 @@
 from .base import Action, Answer, MCPToolEnv, ToolCall
 from .geocoder import GAZETTEER, FakeGeocoderBridge, GeocoderEnv
 from .physics import FakePhysicsBridge, PhysicsEnv, parse_L_g, pendulum_period
+from .solver import (
+    FakeSolverBridge,
+    SolverEnv,
+    greedy_assignment,
+    optimal_assignment,
+)
 
 __all__ = [
     "MCPToolEnv",
@@ -20,4 +26,8 @@ __all__ = [
     "FakePhysicsBridge",
     "pendulum_period",
     "parse_L_g",
+    "SolverEnv",
+    "FakeSolverBridge",
+    "optimal_assignment",
+    "greedy_assignment",
 ]
