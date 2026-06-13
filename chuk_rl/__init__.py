@@ -1,0 +1,21 @@
+"""chuk-rl — the minimal, instrumented RL loop (spec §3.5, D10).
+
+Own the learning loop (advantages + update), not the serving path. Instrumentation is
+a separate post-hoc tap over pinned rollouts. Scoped to consumer-hardware research, not
+a prime-rl reimplementation.
+"""
+
+from .grpo import collect_rollout, group_relative_advantages, place_from_prompt
+from .instrument import instrument_rollout, select_for_instrumentation
+from .policy import Decision, Rollout, StubPolicy
+
+__all__ = [
+    "StubPolicy",
+    "Rollout",
+    "Decision",
+    "collect_rollout",
+    "group_relative_advantages",
+    "place_from_prompt",
+    "select_for_instrumentation",
+    "instrument_rollout",
+]
