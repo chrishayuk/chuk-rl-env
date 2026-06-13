@@ -48,6 +48,7 @@ chuk_rl/              the trainer (scoped: own the learning loop, not the servin
   instrument.py       post-hoc instrumented tap over pinned rollouts (byte-identical, D2/D10)
 demo.py, *_demo.py    runnable end-to-end demos (see Quickstart)
 docs/                 DESIGN.md (architecture), DECISIONS.md (D1–D14 log),
+                      milestone-real-model.md (real model in the loop + first residual readout),
                       spec-v1.0.md (frozen design-conversation record — history, not canonical)
 ```
 
