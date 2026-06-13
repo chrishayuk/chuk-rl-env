@@ -5,6 +5,7 @@ a separate post-hoc tap over pinned rollouts. Scoped to consumer-hardware resear
 a prime-rl reimplementation.
 """
 
+from .curriculum import train_with_curriculum
 from .grpo import collect_rollout, group_relative_advantages, place_from_prompt
 from .instrument import instrument_rollout, select_for_instrumentation
 from .policy import Decision, Rollout, StubPolicy
@@ -18,4 +19,5 @@ __all__ = [
     "place_from_prompt",
     "select_for_instrumentation",
     "instrument_rollout",
+    "train_with_curriculum",
 ]

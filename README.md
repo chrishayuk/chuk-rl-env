@@ -72,6 +72,8 @@ PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" physics_demo.py
 # P1 — graded difficulty (D14): greedy's optimality gap grows with n, so curriculum has
 # something to climb (unlike the pendulum's fixed 1-bit task):
 PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" solver_demo.py
+# P1 — curriculum: difficulty ratchets EASY->VERY_HARD with competence (not a plateau):
+PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" curriculum_demo.py
 ```
 
 ## Status: P0 complete, P1 begun
@@ -88,8 +90,10 @@ gives graded partial credit.
 1. ~~`git init`~~ ✓ — repo now under version control.
 2. ~~Graded task distribution (D14)~~ ✓ — `SolverEnv` (assignment, optimality-gap reward;
    greedy's gap grows with n).
-3. **Wire `CurriculumScheduler` (gym-core) over `SolverEnv`'s difficulty** — now that a real
-   difficulty axis exists, advance >0.8 / retreat <0.3 has something to climb (D14).
+3. ~~Wire `CurriculumScheduler` over `SolverEnv`~~ ✓ — `chuk_rl.train_with_curriculum`
+   (generic via a collect_fn); demo ratchets EASY→VERY_HARD as solve-rate crosses 0.8.
+   Note: gym-core's `PerformanceBasedProgression` advances on *cumulative* solve-rate (sluggish);
+   a windowed variant would be more responsive.
 4. **D13 MCP-client refactor** — replace the per-server fake/real bridges with one
    `mcp.ClientSession` (streamable-HTTP) + per-server config, keeping the pin wrapper. Net code
    deletion. Verify the fleet servers speak streamable-HTTP (not legacy SSE) first.
