@@ -6,7 +6,7 @@ Skeleton status: pinning logic is real; the fleet bridge is faked
 ``HttpMcpBridge`` + a chuk-artifacts-backed store for the real thing.
 """
 
-from .bridge import FakeFleetBridge, FleetBridge, HttpMcpBridge
+from .bridge import FakeFleetBridge, FleetBridge, HttpMcpBridge, fleet_url
 from .canonical import canonical_json, request_key
 from .harness import FleetHarness, SnapshotVersion
 from .pin_store import FilePinStore, InMemoryPinStore, PinStore
@@ -17,6 +17,7 @@ __all__ = [
     "FleetBridge",
     "FakeFleetBridge",
     "HttpMcpBridge",
+    "fleet_url",
     "PinStore",
     "InMemoryPinStore",
     "FilePinStore",

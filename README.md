@@ -40,8 +40,9 @@ python3 -m pytest -q tests/
 GYM=../chuk-gym/chuk-gym-core
 PYTHONPATH=. "$GYM/.venv/bin/python" geocoder_demo.py
 
-# Live geocoder, D2-correct (capture offline once -> pin -> score against pin;
-# fires a few rate-limited Nominatim calls in the capture phase):
+# Live geocoder over the REAL MCP transport (D13): auto-starts chuk-mcp-geocoder
+# (streamable-HTTP /mcp), captures via the generic HttpMcpBridge, pins, scores against
+# the pin. Needs both `mcp` and chuk_gym_core importable -> use the geocoder venv:
 GEO=../mcp-servers/chuk-mcp-geocoder
 PYTHONPATH=.:"$GYM/src" "$GEO/.venv/bin/python" capture_then_score_demo.py
 ```
@@ -56,10 +57,9 @@ that raises on any live attempt — proving the scored rollout reads only the pi
 |---|---|
 | Pinning logic (`harness.py`, `canonical.py`) | **real, tested** |
 | `MCPToolEnv` + `GeocoderEnv` | **real, runs** on chuk-gym-core 0.1.1 |
-| `RealGeocoderBridge` → live chuk-mcp-geocoder | **real** (capture pass only) |
+| `HttpMcpBridge` — ONE generic streamable-HTTP MCP client (D13) | **real, verified e2e** against the live geocoder server |
 | `FilePinStore` / `InMemoryPinStore` | real stubs for `chuk-artifacts` |
-| `FakeGeocoderBridge` / `NoLiveBridge` | test/demo bridges |
-| `HttpMcpBridge` (generic MCP-over-HTTP) | shape only |
+| `Fake*Bridge` / `NoLiveBridge` | test doubles (offline demos) |
 | `PhysicsEnv` — independent analytic GT (pendulum) | **real, runs** (D12) |
 | `SolverEnv` — independent GT (assignment), graded difficulty | **real, runs** (D14) |
 | `chuk_rl` minimal GRPO loop + post-hoc instrumented tap | **real, runs** (stub policy) |
@@ -94,7 +94,12 @@ gives graded partial credit.
    (generic via a collect_fn); demo ratchets EASY→VERY_HARD as solve-rate crosses 0.8.
    Note: gym-core's `PerformanceBasedProgression` advances on *cumulative* solve-rate (sluggish);
    a windowed variant would be more responsive.
-4. **D13 MCP-client refactor** — replace the per-server fake/real bridges with one
-   `mcp.ClientSession` (streamable-HTTP) + per-server config, keeping the pin wrapper. Net code
-   deletion. Verify the fleet servers speak streamable-HTTP (not legacy SSE) first.
-- Then: dem/tides (pinned-reference) envs; promote remaining fake bridges to the real client.
+4. ~~D13 MCP-client refactor~~ ✓ — verified the fleet serves **Streamable HTTP at `/mcp`**;
+   `HttpMcpBridge` (one `mcp.ClientSession`, streamable-HTTP) replaces the bespoke bridges,
+   round-tripped end-to-end against the live geocoder server with the pin intact.
+
+All four ratified §7 items done. Open next:
+- More envs: dem/tides (pinned-reference), her/maritime (record-set F1) as four-hook subclasses.
+- Multi-server routing in the harness (server→URL map) for envs that call >1 fleet server.
+- Optional: windowed-advancement curriculum (gym-core advances on cumulative solve-rate today).
+- `chuk-artifacts`-backed pin store (replace the in-memory/file stubs).
