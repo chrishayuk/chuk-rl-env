@@ -47,7 +47,8 @@ chuk_rl/              the trainer (scoped: own the learning loop, not the servin
   curriculum.py       train_with_curriculum (generic over env via a collect_fn)
   instrument.py       post-hoc instrumented tap over pinned rollouts (byte-identical, D2/D10)
 demo.py, *_demo.py    runnable end-to-end demos (see Quickstart)
-docs/                 DESIGN.md (architecture), DECISIONS.md (D1–D14 log)
+docs/                 DESIGN.md (architecture), DECISIONS.md (D1–D14 log),
+                      spec-v1.0.md (frozen design-conversation record — history, not canonical)
 ```
 
 A new fleet env is **four hooks** on `MCPToolEnv`: `_make_task`, `_resolve_reference`
