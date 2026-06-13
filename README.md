@@ -90,7 +90,12 @@ PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" physics_demo.py     # independen
 PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" solver_demo.py      # graded difficulty (D14)
 PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" train_demo.py       # GRPO: learns, then flattens
 PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" curriculum_demo.py  # difficulty ratchets with skill
-PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" llm_policy_demo.py  # real text policy (mock); parseability/tool-use metrics
+PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" llm_policy_demo.py  # text policy (mock); parseability/tool-use metrics
+
+# real LOCAL Gemma-3-4b-it via MLX (no API/cost) — the actual parseability/tool-use finding.
+# Needs mlx_lm, which lives in the chuk-larql venv (one level above chuk-ai/):
+LARQL=../../chuk-larql
+PYTHONPATH=.:"$GYM/src" "$LARQL/.venv/bin/python" gemma_policy_demo.py
 
 # live fleet over the REAL MCP transport (auto-starts chuk-mcp-geocoder; one-time live Nominatim):
 PYTHONPATH=.:"$GYM/src" "$GEO/.venv/bin/python" capture_then_score_demo.py
@@ -106,7 +111,8 @@ P0 + the P1 spine are built, run, and verified end to end:
 | `HttpMcpBridge` — one generic streamable-HTTP `mcp.ClientSession` (D13) | real, verified e2e vs live server |
 | `MCPToolEnv` (D11) + `GeocoderEnv` / `PhysicsEnv` / `SolverEnv` | real, on chuk-gym-core 0.1.1 |
 | `chuk_rl` GRPO loop + curriculum + post-hoc instrumented tap | real (stub policy) |
-| `chuk-sandbox` (code-exec backend), dem/tides/her/maritime envs | not yet built |
+| `chuk_rl` real text policy — `mlx_gemma_policy` (local Gemma-3-4b-it) / `chuk_llm_policy` (API) | real, run end-to-end |
+| residual-stream instrument (B), `chuk-sandbox`, dem/tides/her/maritime envs | not yet built |
 
 Empirically demonstrated: tool-fidelity GT flattens once competent (`train_demo`); independent
 GT catches a faithful-but-wrong tool and grades near-misses (`physics_demo`); a real difficulty
@@ -120,29 +126,29 @@ pinned to the **installed wheel / running server**, not documentation — doc in
 wrong several times in different directions; reading the source/transport settled each.
 See [docs/DECISIONS.md](docs/DECISIONS.md) D9.
 
-## Next — the milestone, then breadth
+## Next — the milestone
 
-Everything above is proven against a `StubPolicy` (a learnable Bernoulli), which has **no
-residual stream**. The stated objective — watching a real model learn tool-use — is unmet
-until a transformer is in the loop. So the next move is **vertical, not horizontal**:
+The vertical move (real model → instrument), not breadth.
 
-1. **A real model in the loop.** This forks:
-   - **A — text policy (machinery built, mock-proven).** `chuk_rl.LLMPolicy` (`chuk-llm`-backed)
-     drives the envs through an action grammar with **parseability-rate and tool-use-rate as
-     first-class metrics** (`llm_policy_demo.py`). The open step is a real-model run —
-     `chuk_llm_policy(provider=…, model=…)` — to get an actual model's parseability/tool-use
-     rates (does a real LLM emit parseable tool calls here at all?). Needs API keys/cost.
-   - **B — instrument real activations (blocked).** Watching the residual stream needs a
-     **local-weights** stack (torch/transformers/Gemma-3-4B/hardware — none present) *and* the
-     **LARQL instrumented forward** (not in this workspace). Gate: locate the LARQL forward hook.
-     This is the result the stack exists to produce; nothing built so far substitutes for it.
-2. **Re-check replay determinism at the *model forward* boundary** before trusting any
-   instrumented readout. The pin's byte-identical guarantee covered *tool responses* (D2); with
-   a real model, exact replay now also depends on a deterministic forward — sampling seed,
-   kernel nondeterminism, batching. This is the cross-backend determinism concern resurfacing at
-   the model edge, and it's the most likely thing to quietly break "the tap reproduces the rollout."
+1. **A — a real model in the loop: DONE (local MLX Gemma-3-4b-it).** `chuk_rl.mlx_gemma_policy`
+   runs `google/gemma-3-4b-it` via MLX on Apple Silicon — no API, no cost (load ~2.5s, gen ~0.7s)
+   — across geocoder/physics/solver (`gemma_policy_demo.py`). It surfaced exactly the cheap
+   env-design fixes A exists to catch: **out of the box parseability was 0%** — the model invents
+   tool names/arg schemas because the prompt never declared them. Two fixes — a per-env **tool
+   manifest** in the prompt, and a **token budget** big enough for the args (a 5×5 matrix overran
+   64 tokens) — took all three envs to **parseability/tool-use/answer = 1.0, reward 0.950**: the
+   real model drives the real grounded tools. (`chuk_llm_policy(provider=…)` remains for API models.)
+2. **B — instrument real activations: UNBLOCKED, not yet built.** Correction to an earlier claim:
+   it's **MLX, not torch**, and it's all *present* — `mlx`/`mlx_lm` installed, a gemma-3-4b vindex
+   on disk, and the residual-capture forward already exists (`larql-knowledge/scripts/probe_mlx.py`
+   — real forward, captures residuals per layer, projects through vindex gate vectors). The model
+   A runs *is* the one B instruments. Gate: lift `probe_mlx`'s residual capture into a callable the
+   post-hoc tap invokes on a pinned rollout.
+3. **Then re-check replay determinism at the *model forward* boundary** before trusting any
+   readout. The pin's byte-identical guarantee covered *tool responses* (D2); a real forward adds
+   sampling seed / kernel / batching. Cheap, and it gates whether the first readout means anything.
 
-Only after that, breadth/infra:
+Breadth/infra, after the milestone:
 - More envs (four hooks each): dem/tides (pinned-reference), her/maritime (record-set F1).
 - Multi-server routing in the harness (server→URL map) for envs calling >1 fleet server.
 - `chuk-artifacts`-backed pin store (replace the in-memory/file stubs).

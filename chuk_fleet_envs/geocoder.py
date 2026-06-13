@@ -104,6 +104,14 @@ class GeocoderEnv(MCPToolEnv):
     def domain(self) -> str:
         return "fleet.geocoder"
 
+    def tools_help(self) -> str:
+        return (
+            'Available tool:\n'
+            '  geocode — look up the coordinates of a place. Args: {"query": "<place name>"}\n'
+            '  It returns results with lat/lon. Then give your final answer as: ANSWER <lat> <lon>\n'
+            'Example: TOOL geocode {"query": "London, UK"}'
+        )
+
     def _make_task(self, seed: int, difficulty: DifficultyLevel) -> Problem:
         self._place = self._rng.choice(sorted(self.gazetteer))
         return Problem(

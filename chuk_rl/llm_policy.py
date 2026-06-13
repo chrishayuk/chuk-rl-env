@@ -65,8 +65,11 @@ def parse_action(text: str) -> tuple[ToolCall | Answer | None, bool, str]:
     return None, False, "no TOOL/ANSWER line"
 
 
-def build_prompt(task_prompt: str, transcript: list[tuple[str, str]]) -> str:
-    lines = [task_prompt, "", ACTION_INSTRUCTIONS]
+def build_prompt(task_prompt: str, transcript: list[tuple[str, str]], tools_help: str = "") -> str:
+    lines = [task_prompt, ""]
+    if tools_help:
+        lines += [tools_help, ""]
+    lines.append(ACTION_INSTRUCTIONS)
     if transcript:
         lines.append("\nSo far:")
         lines += [f"{kind}: {content}" for kind, content in transcript]
@@ -99,13 +102,15 @@ async def llm_rollout(
         reset_kwargs["difficulty"] = difficulty
     obs, _ = await env.reset(**reset_kwargs)
     task = obs["prompt"]
+    tools_help_fn = getattr(env, "tools_help", None)
+    tools_help = tools_help_fn() if callable(tools_help_fn) else ""
     transcript: list[tuple[str, str]] = []
     actions: list = []
     m = EpisodeMetrics()
 
     for turn in range(max_turns):
         m.turns = turn + 1
-        text = await policy.generate(build_prompt(task, transcript))
+        text = await policy.generate(build_prompt(task, transcript, tools_help))
         action, ok, reason = parse_action(text)
         m.parse_attempts += 1
         if not ok:
@@ -152,5 +157,35 @@ def chuk_llm_policy(**ask_kwargs) -> LLMPolicy:
         from chuk_llm import ask
 
         return await ask(prompt, **ask_kwargs)
+
+    return LLMPolicy(generate)
+
+
+def mlx_gemma_policy(*, model_id: str = "google/gemma-3-4b-it", max_tokens: int = 64) -> LLMPolicy:
+    """A real LOCAL policy: Gemma-3-4b-it via MLX on Apple Silicon — no API, no cost.
+
+    This is the model the LARQL instrumented forward also runs (probe_mlx.py loads the same
+    `mlx_lm.load("google/gemma-3-4b-it")`), so generation (half A) and the residual-stream
+    instrument (half B) share ONE local model. Loaded once; `generate` applies the chat
+    template and runs `mlx_lm.generate` off the event loop. Lazy import keeps chuk_rl usable
+    without MLX. (verified: load ~2.5s, generate ~0.7s on this machine.)
+    """
+    import asyncio
+
+    import mlx_lm
+
+    model, tokenizer = mlx_lm.load(model_id)
+
+    def _gen_sync(prompt: str) -> str:
+        try:
+            templated = tokenizer.apply_chat_template(
+                [{"role": "user", "content": prompt}], add_generation_prompt=True
+            )
+        except Exception:
+            templated = prompt
+        return mlx_lm.generate(model, tokenizer, prompt=templated, max_tokens=max_tokens, verbose=False)
+
+    async def generate(prompt: str) -> str:
+        return await asyncio.to_thread(_gen_sync, prompt)
 
     return LLMPolicy(generate)

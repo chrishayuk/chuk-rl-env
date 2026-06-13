@@ -108,6 +108,15 @@ class SolverEnv(MCPToolEnv):
     def domain(self) -> str:
         return "fleet.solver.assignment"
 
+    def tools_help(self) -> str:
+        return (
+            'Available tool:\n'
+            '  solve_assignment — optimal min-cost assignment. Args: {"cost_matrix": <NxN list of lists>}\n'
+            '  It returns {"assignment": [agent_index_for_each_task]}. Then give your final answer as: '
+            'ANSWER <that list of indices>\n'
+            'Example: TOOL solve_assignment {"cost_matrix": [[4, 2], [3, 1]]}'
+        )
+
     def _make_task(self, seed: int, difficulty: DifficultyLevel) -> Problem:
         n = _DIFFICULTY_N.get(difficulty, 5)
         self._cost = [[self._rng.randint(1, 99) for _ in range(n)] for _ in range(n)]

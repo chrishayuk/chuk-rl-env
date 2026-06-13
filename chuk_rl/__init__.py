@@ -14,6 +14,7 @@ from .llm_policy import (
     aggregate,
     chuk_llm_policy,
     llm_rollout,
+    mlx_gemma_policy,
     parse_action,
 )
 from .policy import Decision, Rollout, StubPolicy
@@ -34,4 +35,5 @@ __all__ = [
     "aggregate",
     "parse_action",
     "chuk_llm_policy",
+    "mlx_gemma_policy",
 ]

@@ -89,6 +89,14 @@ class PhysicsEnv(MCPToolEnv):
     def domain(self) -> str:
         return "fleet.physics.pendulum"
 
+    def tools_help(self) -> str:
+        return (
+            'Available tool:\n'
+            '  pendulum_period — compute a pendulum period. Args: {"length": <metres>, "gravity": <m/s^2>}\n'
+            '  It returns {"period_s": <seconds>}. Then give your final answer as: ANSWER <period in seconds>\n'
+            'Example: TOOL pendulum_period {"length": 1.0, "gravity": 9.81}'
+        )
+
     def _make_task(self, seed: int, difficulty: DifficultyLevel) -> Problem:
         lo, hi = _DIFFICULTY_LENGTH.get(difficulty, (0.2, 5.0))
         self._L = round(self._rng.uniform(lo, hi), 3)
