@@ -1,0 +1,110 @@
+# Design decisions (D1–D14)
+
+The decision log for chuk-rl-env. Each entry: the decision, its status, and the why. These
+were worked out iteratively (spec v0.1→v0.11); this is the ratified state. Where a decision
+was reversed, the superseded form is noted so the gap in numbering is explained.
+
+Status legend: **Ratified** (agreed) · **Validated** (agreed + proven in code) ·
+**Resolved** (an open question, now closed) · **Superseded** (replaced by a later decision).
+
+---
+
+### D1 — Flat-episodic by default; branching is opt-in. *(Ratified)*
+The default rollout is a flat episode. Snapshot/branching is a capability, used only where a
+backend supports it. Keeps the common path simple; tree-search is not paid for by default.
+
+### D2 — The fleet is bridged with a pinned, content-addressed cache. *(Validated)*
+Fleet MCP servers run outside the rollout. Every tool response is content-addressed and pinned
+per episode; a scored rollout reads the pin, never the live service, so replay is
+byte-identical. `live` mode bypasses the pin and is flagged non-reproducible. This kills
+"the reward changed because the world changed" on live-data servers. Proven: `demo.py`,
+`capture_then_score_demo.py` (`NoLiveBridge.live_calls=0`).
+
+### D3 — Tools are pure within a scored rollout; state/KG reads are separate requests. *(Ratified)*
+Within a scored trajectory a tool call is a pure function of inputs + pinned snapshot. Anything
+reading external mutable state (the KG) is a separate, separately-keyed request. Keeps the
+forward pass and reward deterministic and cacheable.
+
+### D4 — *(Superseded)*
+Earlier (v0.2) D4 was a language split: a Rust plane + Python envs over a wire protocol. It was
+dropped when the architecture pivoted to adopting the open ecosystem's *design* and then to a
+chuk-owned spine (see D6). No Rust plane is built; the only Rust candidate is `chuk-sandbox` (D7).
+
+### D5 — Pinning lives in `chuk_fleet_harness` (one implementation). *(Validated)*
+Built on a content-addressed store (`chuk-artifacts`/`chuk-tool-processor` idempotency; stubbed
+today by `FilePinStore`/`InMemoryPinStore`). Revised from an earlier "stdio MCP server" shape:
+on the chuk spine the harness is a **direct MCP client** to the fleet (D13) wrapped by the pin —
+no stdio hop. (A stdio shim only reappears in the optional verifiers-interop adapter.)
+
+### D6 — The chuk stack is the spine; verifiers/prime-rl are design reference + one interop adapter. *(Ratified)*
+The objective is interpretability research on an owned, fully-instrumentable stack — not the
+fastest path to a trained frontier model. So adopt the *design* of verifiers/prime-rl
+(dataset+harness+rubric, async off-policy, pinned reproducible envs — validated at scale by
+INTELLECT-3) but own the runtime. A thin `chuk-env → verifiers Environment` adapter keeps any
+one env Hub-publishable/prime-rl-trainable, so "owned spine" never means "locked out of reach."
+
+### D7 — `chuk-sandbox` is the native code-exec backend, not a product. *(Resolved)*
+verifiers has no pluggable sandbox-provider seam (its `SandboxConfig` is a hosted-gateway client
+with no provider field, and trending more hosted). So a third-party sandbox can only integrate by
+owning the harness (an env's code-exec tool shells to it) — which makes "a sandbox product" a
+knife-fight with E2B/Daytona/Modal/Prime with no owned moat. Build `chuk-sandbox` only as the
+instrumentable code-exec backend for chuk envs, if/when a code-exec env exists. Not on the P0 path.
+
+### D8 — No duplicate reward cache; `env_version` is in the pin key. *(Validated)*
+prime-rl/verifiers (or the trainer) own trajectories/rewards; the only uniquely-ours persistence
+is the tool-response pin, from which the rubric recomputes the reward. Critically, `env_version`
+is part of the content-address **key**, not just the trace — so editing a gazetteer/tolerance/env
+misses the cache instead of silently serving a stale reward. Proven: `demo.py` step [3].
+
+### D9 — Signatures are pinned to the installed wheel / running server, never docs. *(Ratified)*
+Doc/changelog inference was wrong repeatedly and in different directions (a fictional `Sandbox`
+base; a `load_environment(EnvConfig)` "fix" that didn't match the shipped scaffold; mismatched
+version labels; a `--mode` flag that the installed CLI didn't have). Reading the wheel / probing
+the running transport settled each. Verify, then build.
+
+### D10 — Own the learning loop, not the serving path; instrumentation is a separate post-hoc tap. *(Ratified)*
+Own rollout orchestration + advantages + loss + update (cheap, instrumentable). Do **not** own
+optimised serving / vLLM weight-sync / throughput (the money pit) — route to prime-rl via the
+adapter if that scale is ever needed. The gradient path uses fast/opaque sampling; the
+instrumented LARQL forward re-runs **selected pinned rollouts** off the gradient path (a fixed
+fraction + reward outliers, chosen *after* rewards land — possible precisely because pinning
+makes replay byte-identical). Built: `chuk_rl/instrument.py`.
+
+### D11 — Two env bases over one schema layer: `ReasoningEnv` (reasoning) and `MCPToolEnv` (tool-use). *(Validated)*
+`MCPToolEnv` is a sibling, not a fork: it reuses chuk-gym-core's `Problem`/`VerificationResult`/
+Gym-5-tuple/curriculum unchanged and adds only `action ∈ {ToolCall, Answer}` + the grounded
+rubric. Validation rule (met): port the working geocoder to it; the port was unambiguously
+cleaner (no zeroed reward knobs, no `success=True` abuse, rubric in one place), so the base earns
+its keep — the rest of the fleet is "supply four hooks." *(Correction logged: the ratification
+once cited "git history" as the fallback for the retired `ReasoningEnv` geocoder, but the repo
+wasn't under git; `git init` was therefore done as a prerequisite, and the original is genuinely
+gone — overwritten before any VCS existed.)*
+
+### D12 — Ground-truth source is a per-env decision; name it explicitly. *(Validated)*
+- **Tool-fidelity GT** (`GeocoderEnv`): reward = match the pinned tool answer. Trains tool-driving;
+  a faithful report of a wrong tool still scores ~1.0; reward is near-constant once competent so
+  GRPO advantages collapse — a **loop smoke test, not a training workhorse**.
+- **Independent GT** (`PhysicsEnv` analytic, `SolverEnv` optimal cost): reward vs a verifier
+  independent of the tool. A wrong tool is caught (proven: `physics_demo` scores the inverted-
+  formula tool 0.0 where geocoder's regime would give 1.0); near-misses get graded partial credit.
+Both are verifiable/non-judged (no judge model). A hand-entered reference is a *noisy* GT, not a
+wrong design — world-accuracy envs need an authoritative reference, not the tool's own output.
+
+### D13 — One generic MCP client, not a bridge per server. *(Validated)*
+The fleet's nine servers all speak **Streamable HTTP at `/mcp`** (verified from
+`chuk_mcp_server`). So `chuk_fleet_harness.HttpMcpBridge` is a single `mcp.ClientSession` over
+streamable-HTTP; a fleet server is **config (a URL)**, not a class. The pin still wraps the client
+(MCP standardises the wire, not reproducibility). MCP lives only at the fleet network edge — never
+the env↔harness seam or the reward path (those stay in-process, per D3). Verified end-to-end: a
+real round-trip against the live geocoder server, pin hit on replay. Net code deletion (bespoke
+`RealGeocoderBridge` removed).
+
+### D14 — Curriculum sustains a gradient only when harder difficulty reintroduces *policy* error. *(Validated)*
+`CurriculumScheduler` is necessary but not sufficient. Scaling the pendulum's parameters does
+nothing: `pendulum_period(L,g)` is exact for any `L`, so the policy's only learnable bit
+(correct-vs-wrong tool) plateaus at every difficulty. The lever is a **graded task distribution**
+where hard instances require decisions the current policy gets wrong — `SolverEnv` (assignment):
+a greedy approach's optimality gap *grows with n* (0.09→0.25), so the learnable signal widens with
+difficulty and curriculum ratchets EASY→VERY_HARD (proven: `solver_demo`, `curriculum_demo`).
+Plateau-at-competence is not a defect — it means the task is learned; for the research objective
+the payoff is the learning *transient* and the before/after residual contrast.
