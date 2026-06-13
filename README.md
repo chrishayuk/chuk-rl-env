@@ -96,6 +96,8 @@ PYTHONPATH=.:"$GYM/src" "$GYM/.venv/bin/python" llm_policy_demo.py  # text polic
 # Needs mlx_lm, which lives in the chuk-larql venv (one level above chuk-ai/):
 LARQL=../../chuk-larql
 PYTHONPATH=.:"$GYM/src" "$LARQL/.venv/bin/python" gemma_policy_demo.py
+# instrumented forward (B): does the residual stream represent the tool decision?
+PYTHONPATH=.:"$GYM/src" "$LARQL/.venv/bin/python" instrument_demo.py
 
 # live fleet over the REAL MCP transport (auto-starts chuk-mcp-geocoder; one-time live Nominatim):
 PYTHONPATH=.:"$GYM/src" "$GEO/.venv/bin/python" capture_then_score_demo.py
@@ -112,7 +114,8 @@ P0 + the P1 spine are built, run, and verified end to end:
 | `MCPToolEnv` (D11) + `GeocoderEnv` / `PhysicsEnv` / `SolverEnv` | real, on chuk-gym-core 0.1.1 |
 | `chuk_rl` GRPO loop + curriculum + post-hoc instrumented tap | real (stub policy) |
 | `chuk_rl` real text policy — `mlx_gemma_policy` (local Gemma-3-4b-it) / `chuk_llm_policy` (API) | real, run end-to-end |
-| residual-stream instrument (B), `chuk-sandbox`, dem/tides/her/maritime envs | not yet built |
+| `chuk_rl` instrumented forward (B) — residual capture on a pinned rollout, deterministic | real, first readout done |
+| named-feature (vindex gate) readout, `chuk-sandbox`, dem/tides/her/maritime envs | not yet built |
 
 Empirically demonstrated: tool-fidelity GT flattens once competent (`train_demo`); independent
 GT catches a faithful-but-wrong tool and grades near-misses (`physics_demo`); a real difficulty
@@ -138,15 +141,19 @@ The vertical move (real model → instrument), not breadth.
    manifest** in the prompt, and a **token budget** big enough for the args (a 5×5 matrix overran
    64 tokens) — took all three envs to **parseability/tool-use/answer = 1.0, reward 0.950**: the
    real model drives the real grounded tools. (`chuk_llm_policy(provider=…)` remains for API models.)
-2. **B — instrument real activations: UNBLOCKED, not yet built.** Correction to an earlier claim:
-   it's **MLX, not torch**, and it's all *present* — `mlx`/`mlx_lm` installed, a gemma-3-4b vindex
-   on disk, and the residual-capture forward already exists (`larql-knowledge/scripts/probe_mlx.py`
-   — real forward, captures residuals per layer, projects through vindex gate vectors). The model
-   A runs *is* the one B instruments. Gate: lift `probe_mlx`'s residual capture into a callable the
-   post-hoc tap invokes on a pinned rollout.
-3. **Then re-check replay determinism at the *model forward* boundary** before trusting any
-   readout. The pin's byte-identical guarantee covered *tool responses* (D2); a real forward adds
-   sampling seed / kernel / batching. Cheap, and it gates whether the first readout means anything.
+2. **B — instrument real activations: WIRED, first readout DONE.** `chuk_rl.instrument_mlx`
+   lifts `probe_mlx`'s residual capture into a callable (MLX manual forward — no torch hooks);
+   `capture_decision_residuals` is the D10 tap on a pinned rollout's decision point, on the same
+   local Gemma A runs. `instrument_demo.py` shows **the residual stream represents the tool
+   decision**: two same-tool tasks stay identical (control ≈0), while geocoder-vs-physics-vs-solver
+   diverge and the divergence **grows with depth** (~27× the control over the back half). Signal is
+   the ratio + depth trend (absolute distance is small — the prompts mostly overlap). Refinement:
+   project residuals through vindex gate vectors for **named** features (the zone-map readout), and
+   capture at the tool-name token for sharper signal.
+3. **Forward determinism: checked, byte-identical.** The capture is a pure forward (no sampling);
+   two runs of the same pinned decision point gave max residual diff **0.0 across all 34 layers** —
+   the tap reproduces the rollout exactly. (Generation/sampling determinism is separate and doesn't
+   affect the tap, which replays recorded actions through a deterministic forward.)
 
 Breadth/infra, after the milestone:
 - More envs (four hooks each): dem/tides (pinned-reference), her/maritime (record-set F1).
