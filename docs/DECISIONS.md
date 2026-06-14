@@ -68,7 +68,18 @@ optimised serving / vLLM weight-sync / throughput (the money pit) — route to p
 adapter if that scale is ever needed. The gradient path uses fast/opaque sampling; the
 instrumented LARQL forward re-runs **selected pinned rollouts** off the gradient path (a fixed
 fraction + reward outliers, chosen *after* rewards land — possible precisely because pinning
-makes replay byte-identical). Built: `chuk_rl/instrument.py`.
+makes replay byte-identical). Built: `chuk_rl/instrument.py` (stub-policy replay) and
+`chuk_rl/instrument_mlx.py` (the real Gemma residual capture; verified byte-identical, see
+[milestone-real-model.md](milestone-real-model.md)).
+
+**Forward note (holds today, extends at the LoRA loop).** The clean post-hoc split assumes the
+tap re-runs a pinned decision point through a *frozen* forward — true now (generation model is
+fixed; capture verified byte-identical). Once a trainable path lands (MLX LoRA) and the weights
+move per step, "replay a pinned rollout's decision point" becomes "replay it *at which weights
+checkpoint*": the pin still fixes tool responses + the action sequence, but the forward is now a
+function of training step too. So the tap key gains a **weights-version** dimension — exactly the
+way `env_version` had to enter the pin key in D8. Design it into the tap key *before* the LoRA
+loop exists, not after.
 
 ### D11 — Two env bases over one schema layer: `ReasoningEnv` (reasoning) and `MCPToolEnv` (tool-use). *(Validated)*
 `MCPToolEnv` is a sibling, not a fork: it reuses chuk-gym-core's `Problem`/`VerificationResult`/

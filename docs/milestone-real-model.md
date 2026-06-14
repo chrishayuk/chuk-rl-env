@@ -127,13 +127,23 @@ PYTHONPATH=.:"$GYM/src" "$LARQL/.venv/bin/python" instrument_demo.py
 
 ## Next (none blocked)
 
-- **Named features, not vectors.** Project the captured residuals through the vindex gate
-  vectors (`larql-knowledge probe/vindex.py` + `down_meta`) to read *which* features fire — the
-  zone-map readout — instead of cosine distances.
-- **Capture at the tool-name token** (not just the last token) for a sharper decision signal.
-- **A real training loop.** To watch the representation *change as the policy learns*, which
-  needs a fine-tunable path (MLX LoRA), not just generation. That's where "watch the residual
-  stream while the policy is still getting it wrong" fully lands — the next real build.
+- **Named features, not vectors — the highest-value readout.** Project the captured residuals
+  through the vindex gate vectors (`larql-knowledge probe/vindex.py` + `down_meta`) to read
+  *which* features fire — the zone-map result, the actual interpretability payoff. Cosine
+  distance tells you *that* the representation differs across tools; the gate projection tells
+  you *which features* carry it. Do **capture at the tool-name token** (not just the last token)
+  alongside it for a sharper decision signal — cheap.
+- **A real training loop — the real build.** Everything above instruments a *frozen* model
+  making a decision it already knows how to make: it photographs competence, not learning. The
+  point D14 identified — *watch the residual stream while the policy is still getting it wrong* —
+  is the learning transient, and it needs weights that move: a fine-tunable path (MLX LoRA), not
+  just generation. Until then the instrument is taking a snapshot, not doing its job.
+  - **Design the weights-version tap key first.** When weights move per step, replaying a pinned
+    decision point becomes "replay it *at which weights checkpoint*." The pin still fixes tool
+    responses + the action sequence, but the forward becomes a function of training step. So the
+    tap key gains a **weights-version** dimension — exactly like `env_version` entering the pin
+    key (D8). Cleanest to design into the key *before* the LoRA loop exists (see DECISIONS.md
+    D10, forward note).
 
 ## Where this lives in the code
 
