@@ -227,3 +227,44 @@ control near chance in-band) is solid but the exact crossover is ±a few layers.
 baseline should use ≥60 stimuli. The behavioral commit readout is broken (a stray leading `1`
 token masks the tool name) — the residual probe is unaffected, but confirming the model
 *behaviorally* routes coastal→tide needs a parse fix.
+
+## Result — Experiment 4 / 4b: searching for an exp-5 routing-task substrate (frozen)
+
+`probe_routing_properties.py` (4), `probe_coastal_obscurity.py` (4b). Once Slice 1 of the LoRA loop
+showed the env reward signal lives in the **tool-use decision**, exp 5 needed a routing task whose
+decision is genuinely *instance-computed* — and the gate for that is empirical (a property in the
+intersection: **decodable-downstream ∩ choice-tracks-it ∩ mis-calibrated/room-to-learn**), measured
+jointly, not assumed. (Method note caught mid-experiment: comparing summed logprobs of whole tool
+names is confounded by name tokenization — use shared-prefix token-matched names, domain in the
+description.)
+
+- **Exp 4** (coastal / drive-left / eurozone): the intersection is **empty**. coastal is downstream
+  (L10) but **mastered** → routes perfectly (AUC 1.00), saturated, no room. eurozone/driving-side have
+  room but decode at **L2** = shallow factual recall (lookup, not computation).
+- **Exp 4b** (obscurity-graded coastal): grading famous→obscure did **not** open a band — obscure
+  towns route as hard as famous ones (AUC 1.00, 5% room) via **name morphology** (Sennen *sounds*
+  coastal), decoding even earlier. AUC = 1.00 in every tier: the model is never *wrong*, only more/less
+  confident.
+
+## Consolidated finding (exps 1→4b): the surface-vs-deep / mastered-vs-novel wall
+
+Across the whole arc, one structure recurs: **the model answers from a cheap surface-keyed path
+wherever the surface form suffices, and engages a deeper computed path only where it has mastered the
+fact; there is little learnable middle.** Seen four ways — exp 1 (tasks separable on surface from L0);
+exp 3 (cue-copy decodable at L1); exp 4/4b here (computed⇔mastered⇔saturated, soft⇔shallow-lookup);
+and, per the external larql/video record (E15 retrieval tiers: exact-match → fuzzy-for-known → dead-
+for-novel; and the Sydney→Canberra capitals split: salience guess at L24, fact-store correction at
+L26). The legs in *this* repo (exp 1/3/4/4b) are independently verified; the E15 and Sydney legs are
+taken from that prior record as corroboration.
+
+**Implication for exp 5.** A routing-*formation* transient needs routing that is **computed-but-
+imperfect** — and on Gemma-3-4b, "computed" and "imperfect" are anti-correlated for simple
+world-knowledge routing (mastered⇒deep+saturated; uncertain⇒shallow/morphological or novel/
+unlearnable). So the substrate for "watch routing form" is largely **not present in this model**.
+The remaining candidate with prior evidence of the *right* structure (computed **and** genuinely
+uncertain) is **entity-disambiguation under aliasing** — the E15 fuzzy tier's top-1 noise (~0.54)
+against strong top-5 (~0.9), i.e. confusable known entities (`Rangers`→Texas/Glasgow, `Giants`→NY/SF).
+That is a legitimate tool-routing task (route on the resolved referent), not a measurable-but-different
+substitute. It is the one pre-registered shot worth taking; if it too saturates or its softness is
+just novelty, the honest conclusion is that the transient needs a larger model — and *this structural
+wall is itself the result*, not a gap to write around.
