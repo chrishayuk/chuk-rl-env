@@ -188,3 +188,42 @@ de-risked the readout (embedding confound killable) and proved the static curve 
 > basis** (supervised directions / small SAE on tool-decision residuals, per exp 2's redirect).
 > Localization shows *where* a curve moves; only the basis names *what* feature is moving there.
 > Spec it alongside the LoRA loop so a moving layer immediately has an interpretable basis to read.
+
+## Result — Experiment 3b: integration mapping gives a non-saturated baseline (frozen)
+
+`localize_integration.py`: the one prompt-only design exp 3 *doesn't* close — the SAME cue token
+routes to a different tool by world knowledge the model must compute, not read. `"What is the
+tide in {city}?"` (cue `tide` fixed); coastal → `tide` appropriate, inland → no tide. The
+discriminating variable is *is this city coastal* — computed, not lexical. 12 region-matched
+coastal/inland pairs (Brighton/Oxford, Nice/Lyon, …), so the label is coastalness alone (not
+"UK vs not", not a token). Probe coastal/inland per layer; the question is whether the curve is
+**non-saturated** (the precondition for the exp-5 delta to have headroom).
+
+| | committed | pre-decision |
+|---|---|---|
+| L0 | 0.38 | 0.38 |
+| L1 | 0.50 (chance) | 0.46 |
+| L0–L12 | ≈ chance (0.29–0.54) | ≈ chance |
+| crossover (≥90%, clear of ctrl) | **L14** | L11 |
+| peak | L15 = 1.00 | L32 = 1.00 |
+| shuffled-control mean | 0.44 ≈ chance | — |
+
+**Result — non-saturated, deep onset (correction confirmed).** Unlike exp 3 (1.00 from L1), the
+tool-determining property is at chance through ~L12 and resolves only at **~L14**, sustained
+through L33 and overlapping the L21–29 zone-map band. The model **computes coastalness downstream**,
+not from the city-token embedding — so the integration mapping escaped the early-decodability
+confound that defeats single-token cues *and* semantic-field diverse cues. This is the validated
+baseline stimulus for exp 5: flat-at-chance early gives the RL delta headroom across L1–L13, and
+the deep resolution gives it dynamic range at L14+.
+
+**Why this gates the LoRA loop:** the exp-5 read is Δ(decodability) vs the frozen baseline. A
+baseline saturated at 1.00 (exp 3, or any diverse-cue design) leaves the delta nowhere to move;
+this one does not. So the integration stimulus — not diverse cues — is the baseline the loop must
+capture against. Validated on the frozen model *before* any weights move.
+
+**Caveats (don't over-read the exact layer):** n=24 is small — the curve is noisy (L0 control came
+out 0.71; ~6 samples/fold), so the *qualitative* shape (chance → ~0.9 at depth, both readouts,
+control near chance in-band) is solid but the exact crossover is ±a few layers. The production
+baseline should use ≥60 stimuli. The behavioral commit readout is broken (a stray leading `1`
+token masks the tool name) — the residual probe is unaffected, but confirming the model
+*behaviorally* routes coastal→tide needs a parse fix.
