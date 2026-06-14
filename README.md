@@ -50,6 +50,7 @@ demo.py, *_demo.py    runnable end-to-end demos (see Quickstart)
 docs/                 DESIGN.md (architecture), DECISIONS.md (D1–D14 log),
                       milestone-real-model.md (real model in the loop + first residual readout),
                       spec-v1.0.md (frozen design-conversation record — history, not canonical)
+experiments/          the research program + results (experiments/README.md); probe done
 ```
 
 A new fleet env is **four hooks** on `MCPToolEnv`: `_make_task`, `_resolve_reference`
