@@ -77,3 +77,47 @@ with the cosine result, where absolute distances were small and the signal was t
 
 The probe did its job: it confirmed the readout is real **and** told us the current stimuli
 can't answer the localization question — which is exactly what a calibration experiment is for.
+
+## Result — Experiment 2: named features via the vindex zone-map (frozen)
+
+`zone_map_tool_decision.py`: project each tool's mean decision-point residual through the vindex
+gate vectors (`gates[L] @ r` — the FFN feature pre-activations), keep only the **labeled**
+features (5,727 across layers), and find which *named* features fire differentially per tool, by
+layer. Robust to the surface confound *in principle*, because it reads the model's own
+interpretable basis rather than a fresh hyperplane. Projection verified: on "The capital of
+France is", `L24_F4538='capital'` is the top-firing feature.
+
+**Result — a clean basis mismatch (negative, and informative):**
+
+| tool | top differential *named* features | concentration |
+|---|---|---|
+| geocode | poet, tv_creator, literary_genre, chemical_symbol | L31–33 |
+| pendulum_period | chemical_symbol, philosopher_era, plant_type, discovery | L31–33 |
+| solve_assignment | ticker, currency, headquarters, manufacturer | L31–33 |
+
+The differential features are **entity-knowledge labels that have nothing to do with the tools**,
+they're semantically incoherent, and they bunch in the **output layers** (L31–33, median L32),
+*not* the pre-registered L21–29 band.
+
+**Interpretation.** The LARQL zone-map feature basis was extracted for **knowledge retrieval**
+(the Wikidata entity-relation probing in `probe_mlx`). It encodes *which entity-relation is being
+retrieved* — `capital`, `currency`, `poet` — and has **no tool-type / task-structure features**.
+So it literally cannot *name* the tool decision: the labeled features that fire on a task-
+instruction prompt (not a knowledge query) are incidental, surface-correlated, and live where the
+model shapes output vocabulary. The `capital`-on-France spike works precisely because that *is* a
+knowledge query; the tool-decision prompts are not.
+
+So: experiment 1 proved the tool decision **is** represented (linearly decodable, real); experiment
+2 proves it is **not in the knowledge-labeled basis**. The "named features = highest-value readout"
+plan hits a real wall — naming tool-routing needs a feature basis built *for* tool-use, not the
+knowledge zone-map. (Method caveats: crude one-vs-rest differential, last-layer scale; a cleaner
+statistic might surface weak signal, but the basis mismatch is the dominant read — the labels are
+about knowledge, the question is about control.)
+
+**Redirect (what experiments 1+2 together imply):**
+- The right named readout needs a **tool-use feature basis** — an SAE or supervised probe-direction
+  set trained on the decision activations across tools — not the Wikidata zone-map. Frozen-runnable.
+- Until then, tool-routing is real but **un-named**: cosine / linear-probe directions show *that*
+  and *roughly where*, but not *which interpretable feature*.
+- The zone-map answers "where is knowledge retrieved," which is a different question than "where is
+  a tool chosen" — a useful boundary to have drawn explicitly.
