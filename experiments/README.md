@@ -268,3 +268,42 @@ That is a legitimate tool-routing task (route on the resolved referent), not a m
 substitute. It is the one pre-registered shot worth taking; if it too saturates or its softness is
 just novelty, the honest conclusion is that the transient needs a larger model — and *this structural
 wall is itself the result*, not a gap to write around.
+
+## Result — Experiment 4d: the disambiguation shot — computed-deep but MASTERED (the wall, sharpest)
+
+`probe_disambiguation.py`. Confusable team names (`Giants` MLB-SF/NFL-NY, `Rangers`, `Cardinals`,
+`Kings`, `Panthers`, `Jets`, each under both sport-contexts); route on the resolved team's **city**,
+which is *not* in the prompt — so the choice requires `(sport, name) → city` integration and can't be
+lexical. All three pre-registered constraints pinned: determinate referent, known-in-isolation check,
+token-matched `team_x`/`team_y` with a **randomized** decode label (resolution decodable only if
+*computed*). *(Methods bug caught + fixed: the known-in-isolation check first ran through `build_prompt`,
+appending the TOOL/ANSWER action instructions and contaminating the answer → 0%, contradicting
+P(correct)=1.00; plain-prompt fix → 100%. Attribution flips from "novelty" to "mastery".)*
+
+| | result |
+|---|---|
+| choice P(correct) | **1.00** on every stimulus (routed-correct 100%) |
+| known-in-isolation | **100%** (the model knows all 12) |
+| room (uncertain) | **0%** |
+| decode (committed choice, randomized slot) | L0 = 0.08 (chance — *not* lexical/positional), **crossover L12**, peak L13 = 1.00 |
+
+**The sharpest form of the wall.** It is *not* that the model can't compute routing — exp 4d shows it
+computes disambiguation routing **deep and cleanly** (L12, and the randomized-slot label with L0 at
+chance proves it's genuine downstream integration, not token-surface). It is that **wherever the model
+*can* compute a routing decision, it has already *mastered* it** → computed-deep and uncertain are
+anti-correlated → there is no routing-*formation* transient to watch. The one candidate with prior
+evidence of the right structure turned out mastered too. The **pre-registered stop triggers**:
+saturated, and *not* novelty (known 100%), *not* tokenization (token-matched), *not* underspecification
+(determinate, P=1.00 correct).
+
+**Conclusion of the substrate hunt (exps 4→4d).** On Gemma-3-4b there is no accessible
+computed-but-imperfect routing substrate, so the exp-5 routing-*formation* transient needs a **larger
+model**. The wall — *surface-keyed where it suffices, deep-computed only where mastered, no learnable
+middle* — is the result.
+
+**What this does NOT block (the apparatus is validated and ready).** Exp 4d is the cleanest evidence the
+exp-5 **instrument works**: a genuine deep computed routing decision, decodable at L12, proven
+non-lexical. Combined with exp 3 (matched-stimulus committed-decision capture), 3b (non-saturated
+integration baseline + the common-mode-delta read), and Slice 1 (`lora_loop.py` — the GRPO/MLX-LoRA
+gradient path verified correct), the entire measurement stack is built and de-risked. The only missing
+piece is a substrate model whose routing is computed-but-imperfect; drop one in and the loop runs.
