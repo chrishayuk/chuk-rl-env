@@ -121,3 +121,70 @@ about knowledge, the question is about control.)
   and *roughly where*, but not *which interpretable feature*.
 - The zone-map answers "where is knowledge retrieved," which is a different question than "where is
   a tool chosen" — a useful boundary to have drawn explicitly.
+
+## Result — Experiment 3: minimal-pair localization (frozen)
+
+`localize_tool_decision.py`: this executes plan-item 2 (depth-localization), built to kill the
+exp-1 confound. Surface-matched minimal triples — one template, one swapped single-token CUE that
+drives tool selection, CITY as a balanced nuisance: `"What is the {weather|time|tide} in {city}?"`
+→ tool `{weather|time|tide}`. Capture at the **committed decision** — the residual at the last token
+of `prompt + "TOOL "`, the position whose logits select the tool name (its own token is the
+class-invariant scaffold space). 3 cues × 15 cities = 45 stimuli; the exp-1 probe (dual ridge,
+5-fold CV, shuffled control) swept over all 34 layers, on both the committed and the pre-decision
+(exp-1-style last-token) readouts.
+
+| | result |
+|---|---|
+| gate 0 (matched stimulus) | **PASS** — cues all 1 token, equal length; final scaffold token `' '`, class-invariant across all 45 |
+| commit-rate (TOOL forced) | **93%** emit the cued tool (the 1 "miss" still emitted `weather`) |
+| **layer 0** probe | **0.38** committed / 0.49 pre-dec (chance 0.33, ctrl ~0.30) — **at chance** |
+| crossover (≥90%, clear of ctrl) | **layer 1** (both readouts); saturated 1.00 through L33 |
+| L21–L29 prediction | not where it resolves (resolves at L1) |
+
+**What it establishes (the de-risk landed):** the minimal-pair design **killed the embedding
+confound that broke exp 1**. Exp 1 read 100% at layer 0; here layer 0 is at chance. The acceptance
+test passed — the stimulus reads clean, separation is not surface/embedding leakage (shuffled
+control ~chance throughout; committed-mean 0.37).
+
+**What it exposes (the next confound, same shape as before):** tool identity jumps chance→1.00 in
+**one layer** (L0→L1) and saturates. This is **not** abstract routing resolving at L1 — it is an
+**attention-copy** confound. Because cue == tool name and the cue is a single literal token that is
+1:1 with the label, the decision position can read the *copied cue token* the instant attention
+propagates it (one hop: chance at L0, saturated at L1). A probe that only predicts the tool label
+needs nothing more. So this localizes *"where the cue word reaches the decision position" (≈L1)*,
+not *"where the tool-routing decision forms."* The two are inseparable while one token is 1:1 with
+the tool. (Consistent with exp 1's lesson: kill one confound, surface the next.)
+
+**Why it matters downstream:** a frozen baseline saturated at 1.00 from L1–L33 has **no dynamic
+range** — the headline learning-transient (exp 5, "does the resolving layer shift earlier as it
+gets fluent") has nothing to move against. A non-saturated localization curve is therefore not
+optional polish; it is the precondition for exp 5 to be readable at all.
+
+**The deeper boundary (why static frozen localization stops here).** Diverse cues per tool (3b)
+remove the *single*-token copy, but they do **not** isolate abstract routing: within-tool cues share
+a semantic field (weather ← rain/snow/wind/fog cluster in embedding space, apart from elevation ←
+altitude/slope/relief), so the cue is tool-predictive at the embedding level *as a field*, not just
+as a token. Prompt-only minimal pairs cannot escape this — whatever selects the tool lives in the
+prompt's lexical content, hence is decodable early no matter how the slot is varied. So there is **no
+abstract-routing localization to extract from a static frozen probe**; the static curve is
+copy/semantics-dominated and saturates early.
+
+**What this means for the program (the real handoff to the LoRA loop).** The cue-copy/semantic
+baseline is **common-mode** across RL checkpoints — it does not move when the weights move. So the
+RL-induced **delta** in the localization curve (exp 5) differences it out: any *change* under training
+is routing being reshaped, not the static copy artifact. The clean signal is the **delta vs the
+frozen baseline**, not the frozen curve itself. Exp 3 therefore *closes out* frozen localization: it
+de-risked the readout (embedding confound killable) and proved the static curve can't localize routing
+— so the genuine signal must come from group 2, read as a delta.
+
+**Next:**
+- *Exp 3b (optional, supporting):* diverse-cue stimuli — not to isolate routing statically (it can't,
+  per above) but to get a **non-saturated per-layer curve** so the exp-5 delta has dynamic range to
+  move in. Its job is measurement-apparatus headroom, not a clean static answer.
+- *The actual next finding:* the **LoRA loop** (exp 5), now with exp 3's matched-stimulus +
+  committed-decision capture as the instrument and "delta vs frozen baseline" as the read.
+
+> Still on the board (the blocker neither localization nor LoRA removes): the **tool-use feature
+> basis** (supervised directions / small SAE on tool-decision residuals, per exp 2's redirect).
+> Localization shows *where* a curve moves; only the basis names *what* feature is moving there.
+> Spec it alongside the LoRA loop so a moving layer immediately has an interpretable basis to read.
