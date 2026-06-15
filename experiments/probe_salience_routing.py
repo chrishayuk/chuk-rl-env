@@ -28,6 +28,7 @@ fact-known. Those, not "soft at L33", are the computed-but-imperfect routing cas
 from __future__ import annotations
 
 import math
+import unicodedata
 
 import mlx.core as mx
 import mlx.nn as nn
@@ -110,11 +111,17 @@ def run_country(model, tok, inner, softcap, country, cap, lar):
     return np.array(p2), argmax_tok, pair_mass, real_p2
 
 
+def _ascii(s):  # strip diacritics so "yaounde" matches the model's "Yaoundé" (4d-class bug fix)
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)).lower()
+
+
 def fact_known(model, tok, country, cap):
     import mlx_lm
-    q = chat_prompt(tok, f"What is the capital city of {country}? Reply with only the city name.")
-    out = mlx_lm.generate(model, tok, prompt=q, max_tokens=12, verbose=False).lower()
-    return cap.split()[-1].lower() in out or cap.lower() in out
+    q = chat_prompt(tok, f"What is the capital city of {country}? Reply with only the city name, nothing else.")
+    out = _ascii(mlx_lm.generate(model, tok, prompt=q, max_tokens=16, verbose=False))
+    tgt = _ascii(cap)
+    w = tgt.split()
+    return tgt in out or w[-1] in out or (len(w) > 1 and w[0] in out)  # full / last word / first word
 
 
 def classify(p2, nL):

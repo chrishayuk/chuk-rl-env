@@ -361,8 +361,20 @@ mid-stream-stability gate, a fact-known check, n=30 divergent + 6 capital=larges
 All three are **mastered** by the real model; the two-mechanism distinction (late-correction vs
 persistent-balance) is moot — both were lens noise. The real-model distribution over all 30 divergent
 countries is **bimodal with no middle**: confidently-right (real P ≥ 0.87, incl. the former soft trio) or
-confidently-wrong (Tanzania 0.09, Ivory Coast 0.11 — outputs the salient city as the capital: a knowledge
-gap, not computed uncertainty). Controls (capital = largest) all 0.99–1.00. `SUBSTRATE candidates: NONE`.
+confidently-wrong (Tanzania 0.09, Ivory Coast 0.11). Controls (capital = largest) all 0.99–1.00.
+`SUBSTRATE candidates: NONE`.
+
+*Correction to the confidently-wrong characterization (a 4d-class bug in the fact-known check, found + fixed):*
+the check did an ASCII substring match against accented model output (`"yaounde"` ∉ `"yaoundé"`), so it
+false-negatived on diacritic capitals (Cameroon real 1.00 yet "not known"). Accent-stripped + re-run, it
+flips those to known **and adjudicates the failed cases**: the model answers `Dodoma` / `Yamoussoukro`
+in isolation (known=Y) but emits the *salient* city in the completion. So Tanzania/Ivory Coast are **not a
+knowledge gap — they are salience overriding a fact the model holds.** The sharper statement of the wall:
+4B does not *sit* in the fact-vs-salience conflict, it **commits to a pole** (fact where mastered, salience
+where not) — which is precisely why there is no soft middle. (Confidently-wrong still isn't a substrate: no
+soft preference to sharpen, P=0.09 is exploration-hard, n=2.) The fixed check is now in the probe — and it
+is **load-bearing for the bigger-model port**, where separating computed-imperfect routing from novelty is
+the joint gate, not a footnote.
 
 ## Bottom line of the substrate hunt (exps 4 → 4f)
 
