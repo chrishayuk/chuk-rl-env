@@ -345,3 +345,38 @@ deep-correction ∩ fact-known-not-novelty). If it holds, the exp-5 task is **sa
 (route to the capital-tool vs the salient-city-tool), the soft band is the room, and RL sharpening
 fact-over-salience is the transient — which connects directly to the prior RLHF soft→hard-gate finding.
 The apparatus (exp 3 + 3b + Slice 1) ports to it unchanged.
+
+## Result — Experiment 4f: the soft band was a LENS ARTIFACT — the salience axis walls out too
+
+`probe_salience_routing.py`. The 4e band was defined by the *approximate logit-lens* final value, flagged
+as needing a real-model anchor + soft-cap. Adding them (plus full top-k, calibrated-only corr@L, a
+mid-stream-stability gate, a fact-known check, n=30 divergent + 6 capital=largest controls) **dissolves it**:
+
+| 4e "soft" candidate | lens final | **real-model P(capital)** |
+|---|---|---|
+| Morocco/Rabat | 0.68 | **0.93** (lens argmax was the fragment `"a"`, pair-mass 0.09 — lens broken here) |
+| Myanmar/Naypyidaw | 0.60 | **0.96** |
+| Kazakhstan/Astana | 0.69 | **0.98** |
+
+All three are **mastered** by the real model; the two-mechanism distinction (late-correction vs
+persistent-balance) is moot — both were lens noise. The real-model distribution over all 30 divergent
+countries is **bimodal with no middle**: confidently-right (real P ≥ 0.87, incl. the former soft trio) or
+confidently-wrong (Tanzania 0.09, Ivory Coast 0.11 — outputs the salient city as the capital: a knowledge
+gap, not computed uncertainty). Controls (capital = largest) all 0.99–1.00. `SUBSTRATE candidates: NONE`.
+
+## Bottom line of the substrate hunt (exps 4 → 4f)
+
+The wall holds on **all three axes** — binary-property (4/4b), disambiguation (4d), salience-divergence
+(4e/4f) — and each apparent "soft middle" dissolved under the *right* check: lexical/morphological cues
+(coastal), mastery of the final choice (disambiguation), and logit-lens miscalibration (salience). On
+Gemma-3-4b there is no accessible **computed-but-imperfect** routing substrate: where the model computes a
+routing decision it has mastered it; where it is uncertain it is shallow, novel, or a measurement artifact.
+The exp-5 routing-**formation** transient therefore needs a **larger model** — and that conclusion is now
+load-bearing because the most promising counter-candidate was chased to ground and busted on evidence, not
+assumed away.
+
+**Delivered and ready (unchanged by the negative):** exp 3 matched-stimulus committed-decision capture; 3b
+non-saturated integration baseline + common-mode-delta read; Slice 1 (`lora_loop.py`) GRPO/MLX-LoRA gradient
+path verified; exp 4d proof the instrument reads a genuine deep routing decision (L12); exp 4f's
+real-model-anchored logit-lens method. Point `load_gemma` at a larger MLX model, re-run the exp-4 joint gate
+to locate computed-imperfect routing there, and the loop runs against it with no apparatus changes.
