@@ -306,4 +306,42 @@ exp-5 **instrument works**: a genuine deep computed routing decision, decodable 
 non-lexical. Combined with exp 3 (matched-stimulus committed-decision capture), 3b (non-saturated
 integration baseline + the common-mode-delta read), and Slice 1 (`lora_loop.py` — the GRPO/MLX-LoRA
 gradient path verified correct), the entire measurement stack is built and de-risked. The only missing
-piece is a substrate model whose routing is computed-but-imperfect; drop one in and the loop runs.
+piece is a substrate model whose routing is computed-but-imperfect.
+
+## Result — Experiment 4e: the Sydney axis — a SOFT BAND the binary axes lacked (reopens the question)
+
+`probe_sydney_capitals.py`. Exps 4–4d tested the *mastered/binary* axis and walled out. But they never
+tested the **salience-vs-fact divergence** the Sydney/E15 evidence pointed at: an early salience guess
+the deep fact-store corrects (video: "capital of Australia" → L24 Sydney → L26 Canberra). Logit-lens
+`"The capital of {country} is"` across all 34 layers, tracking P(capital) vs P(largest/salient city),
+over countries graded famous→obscure where capital ≠ largest city.
+
+Unlike every prior axis, this one is **not uniformly mastered** — there's a three-way split on the
+final (reliable) preference:
+
+| band | countries | final P(capital) |
+|---|---|---|
+| mastered (Sydney structure completes) | Switzerland (0.03→0.87@L31), New Zealand, Vietnam, … | > 0.85 |
+| **SOFT — fact vs salience unresolved** | **Morocco/Rabat 0.68, Kazakhstan/Astana 0.69, Myanmar/Naypyidaw 0.60** | 0.5–0.85 |
+| failed (salience wins) | Tanzania, Ivory Coast, Sri Lanka | < 0.1 |
+
+The soft band is **computed-at-depth** (the correction is underway) *and* **uncertain** (it doesn't
+complete) — the computed-but-imperfect structure the binary axes never produced. **This revises the
+"bigger model" conclusion**: the substrate may exist on the salience-divergence axis, in the
+partial-correction band.
+
+**Held skepticism (not yet a substrate — three checks before it counts):** (1) n=3 soft points is tiny,
+and the logit-lens is approximate (norm + tied-unembed, no Gemma soft-cap) — only the *final* column and
+*strong* early-salience (≈0.03) cases are trustworthy; the "early≈0.98" values are lens noise. (2) The
+corrections land at **L31–L32** (output-adjacent) — must be checked as mid-stream computation vs
+output-vocabulary effect. (3) Soft-because-fact-vs-salience-tension (substrate, e.g. Morocco) must be
+separated from soft-because-half-known (E14 in disguise) via a fact-known check.
+
+**Revised next step.** Not "bigger model" yet. Populate the soft band properly — many capital≠largest
+countries (~30–50 exist; n≥60 with the failed/mastered tails for contrast), verify against the *real*
+model's output logits (not just the approximate lens) and a per-layer *decodability* probe (is the
+correction decodable mid-stream, not just lens-visible at L32), and apply the joint gate (soft-final ∩
+deep-correction ∩ fact-known-not-novelty). If it holds, the exp-5 task is **salience-divergence routing**
+(route to the capital-tool vs the salient-city-tool), the soft band is the room, and RL sharpening
+fact-over-salience is the transient — which connects directly to the prior RLHF soft→hard-gate finding.
+The apparatus (exp 3 + 3b + Slice 1) ports to it unchanged.
