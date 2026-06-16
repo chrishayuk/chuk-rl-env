@@ -10,15 +10,22 @@ out **anti-correlated**: where the model computes a routing decision it has alre
 + saturated); where it is unsure, the signal is shallow (lexical/morphological), novel (unknown), or a
 measurement artifact — **no learnable middle.**
 
-**Scope — and it is a real ceiling, not a footnote.** All five axes are **knowledge-keyed** ("does the
-model hold fact X about entity Y"), and knowledge *is* the canonical mastered-or-absent regime, so
-"no middle" there is close to definitional. The claim this evidence supports is therefore narrow:
-*knowledge-keyed* tool routing on Gemma-3-4B/12B has no learnable middle. The computed-but-imperfect
-substrate most plausibly lives in **compositional / algorithmic** routing (multi-part queries, dispatch
-under conflicting cues), where difficulty is not factual recall — and that was **not searched.** So the
-honest result is the bound *plus its boundary*, and the **method** — confound-specific gates that caught
-false positives in both directions — is the half that generalizes. The apparatus is validated and runs
-unchanged against a larger model or a new task class the moment one exhibits the substrate.
+**The wall is knowledge-keyed-specific — and the substrate is on the other side of it.** All five
+exhausted axes were **knowledge-keyed** ("does the model hold fact X about entity Y"), where
+mastered-or-absent is near-definitional — so "no middle" there is weak evidence about routing in general.
+The right next move was therefore a **compositional** axis (difficulty = the *combination* of held facts,
+not recall), at 4B, not a larger model on a knowledge axis. We ran it (exp 6: "which city is further
+north → route to its tool", latitude comparison, graded by gap) and it **clears the joint gate** — and is
+the **first candidate the rigor does not bust**: far-gap pairs mastered (the fact-known control), close-gap
+pairs genuinely soft in the *real-model* choice logits (room 62%, not a lens), and the comparison decoded
+**downstream** (crossover fraction 0.26, beside the coastal deep-reference 0.29, far from drive_left's
+shallow 0.06 — references re-measured on the same run). So **knowledge-keyed routing is mastered-or-shallow
+with no middle, but compositional routing at the *same* 4B model is computed-but-imperfect** — the
+substrate exp 5 needs, with the gap as its D14 difficulty knob. It is **not yet confirmed** (n=16 decode /
+n=8 close-room are under the n≥60 bar; the deep decode is over all pairs, so the clean confirmation is to
+show the *close* pairs specifically decode deep). The validated apparatus runs the learning transient
+against it unchanged once confirmed. The **method** — confound-specific gates that caught false positives
+in both directions, including the one that just kept this result honest — is the half that generalizes.
 
 This document is the synthesis. The chronological results and exact numbers live in
 [`experiments/README.md`](../experiments/README.md); each experiment is a commit.
@@ -71,8 +78,11 @@ reproduces the real model's output exactly (lens P = real P = 1.000).
 | **Obscurity-graded** (4b) | a route to "room" via unfamiliar entities | obscure entities still routed confidently via **name morphology** (`Sennen` *sounds* coastal); AUC 1.00 every tier | per-tier decode depth (drifts *earlier*, not deeper) |
 | **Disambiguation** (4d) | computed **deep & clean** (L12, randomized-label-proof) | **mastered** (P=1.00, known 100%) — no room | randomized decode label; fixed known-check (a parse bug, 4d-class) |
 | **Salience divergence** (4e→4f) | a "soft band" (Morocco/Kazakhstan/Myanmar, 0.6–0.7) | the band was a **logit-lens artifact**; real model is 0.93–0.98 (mastered). Distribution is **bimodal, no middle** | real-model anchor; full top-k; accent-fixed fact-known |
+| **Compositional (exp 6)** — latitude comparison | far-gap mastered (100%), close-gap soft (room 62%, real logits), decode **downstream** (frac 0.26 vs coastal 0.29) | *nothing* — first to **clear** the gate; the 4B wall is knowledge-keyed-specific | the same gates, now *passed*: fact-known (far/close split), real-model choice, scaled-depth vs same-run refs |
 
-Two of these are worth drawing out because they are the discipline working in *opposite* directions:
+The first five exhaust the knowledge-keyed axes (all negative); exp 6 is the compositional axis (positive,
+pending n≥60). Two of the negatives are worth drawing out because they are the discipline working in
+*opposite* directions — the same checks that *passed* exp 6 are the ones that *killed* these:
 
 - **Negative direction (4f).** The salience axis (`"The capital of {country} is"`, capital vs largest
   city) *looked* like the substrate — a soft band where an early salience guess is corrected late. The
@@ -130,18 +140,22 @@ held.
 
 ## 6. Limitations (honest boundary)
 
-- **Task class — the ceiling on the whole claim.** All five axes are **knowledge-keyed** (capitals,
-  eurozone membership, driving side, coastalness, salience): "does the model hold fact X about entity Y."
-  Knowledge is the canonical mastered-or-absent regime, so finding no middle there is close to
-  *definitional* — it is weak evidence about routing in general. The substrate most plausibly lives in
-  **compositional / algorithmic** routing, where difficulty is the *combination* (multi-part query,
-  dispatch under conflicting cues, a decision that requires integrating two held facts the model is
-  individually sure of) rather than recall. That class was **not searched.** It is the single biggest
-  open question and it bounds everything above.
+- **Task class — the negative claim is scoped to knowledge-keyed routing.** The five *negative* axes are
+  all knowledge-keyed (capitals, eurozone, driving side, coastalness, salience): "does the model hold fact
+  X about entity Y." Knowledge is the canonical mastered-or-absent regime, so finding no middle there is
+  close to *definitional* — weak evidence about routing in general. **Compositional routing (exp 6) breaks
+  the wall**: the *combination* of two individually-held facts (latitude comparison) is computed-but-
+  imperfect on the same 4B model. So the negative is correctly read as task-class-specific, and the
+  positive is now the live frontier — not an unsearched ceiling.
+- **Confirmation (the main caveat on exp 6).** Survives the gate at n=16; the standing bar is n≥60. The
+  decode is over all pairs, so the deep crossover could be carried by the easy far pairs — the clean
+  confirmation is a close-pair-specific decode (soft cases computed, not absent) at n≥60. Until then exp 6
+  is "survives the gate", not "confirmed substrate".
 - **Scale.** Two sizes, one family (Gemma-3). The deepening hint (§4) is *not* a measured trend (no error
   bar, n≈24) and its extrapolation is unidentifiable (log- vs raw-params disagree on whether 27B clears
-  the bar), so we make no scaling claim — only that ≥27B is untested.
-- **n.** Per-axis n is small (24–36); enough to *locate* bands and rank candidates, not to pin crossover
+  the bar), so we make no scaling claim — only that ≥27B is untested. (Less load-bearing now that exp 6
+  located a substrate at 4B without scaling.)
+- **n.** Per-axis n is small (16–36); enough to *locate* bands and rank candidates, not to pin crossover
   layers. A confirmed substrate — or a confirmed scaling trend — would need n ≥ 60.
 - **External corroboration is corroboration, not proof.** The broader "surface-keyed / mastered-or-novel"
   picture is consistent with prior retrieval work (LARQL E15 retrieval tiers; the Sydney→Canberra capitals
@@ -157,19 +171,23 @@ verified correct; the proof the instrument reads a genuine deep routing decision
 real-model-anchored logit-lens and scaled-depth method; and `load_gemma` parameterized by
 `FLEET_MODEL_ID` so the whole stack ports to any supported model by changing one string.
 
-**To resume the hunt — and the higher-EV move is the task class, not the scale rung.** Two ways forward;
-the cost asymmetry favors the first:
+**The higher-EV move — a compositional axis at 4B — was taken, and it landed (exp 6).** The cost
+asymmetry called it correctly: no download, and it found the substrate the knowledge axes lacked. So the
+path is no longer a fork between "conclude" and "spend on 27B" — it is:
 
-1. **A compositional / algorithmic routing axis at 4B** (no download). This is the untested class where
-   the substrate is most likely to exist — and if the wall is a property of *knowledge-keyed* tasks, a
-   larger model on a knowledge axis just re-confirms a near-definitional result. Same apparatus, same
-   joint gate (with scaled-depth rigor); only the task changes. Highest expected information per unit cost.
-2. **A larger model on the existing gate** (`gemma-3-27b-it` — a ~54G download, since the cached Gemma-4
-   models are unsupported by the installed `mlx_lm`). Worth it only if the scaling question itself is the
-   target; and note the faithful test must **re-measure the coastal/drive_left references at 27B** and
-   re-rank eurozone between them (per §4) — not extrapolate the 4B/12B bar.
+1. **Confirm exp 6 at n ≥ 60** (no download). Expand the latitude-comparison pairs across the gap, and —
+   the one clause that matters — probe the decode **on the close pairs specifically** (with their own
+   re-measured references, also at n ≥ 60), to show the *soft* comparisons are computed-deep, not absent.
+   This is the only thing between "survives the gate" and "confirmed substrate."
+2. **Then run the loop.** `lora_loop.py` captures the learning transient against it unchanged: does RL
+   *sharpen* the soft comparison (the soft→hard-gate question), and does the resolving layer *move*?
+3. **Scaling (`gemma-3-27b-it`, ~54G) is now optional and secondary** — a separate question (does the
+   knowledge wall relax with size), not the path to a substrate. If ever run, the faithful test
+   re-measures the coastal/drive_left references **at 27B and at n ≥ 60** (re-ranking two references at
+   n≈24 each inherits the same noisy-crossover problem the trend has) — it buys a clean answer only if it
+   also buys the sample size; do **not** extrapolate the 4B/12B bar (§4).
 
-If a property crosses into computed-downstream *with room* under either, it is the exp-5 task and
-`lora_loop.py` runs the learning-transient capture against it with no apparatus changes. **If neither is
-pursued, conclude on diminishing-returns/cost grounds — not on the extrapolation, which by §4 cannot
-carry the decision.** Either way the in-repo bound and the method stand.
+The in-repo result now reads: *knowledge-keyed* tool routing on Gemma-3-4B/12B has no learnable middle,
+but *compositional* routing on the same 4B model is computed-but-imperfect (pending n≥60 confirmation) —
+the wall is task-class-specific, and the substrate is located. The apparatus, the method, and the bound
+all stand.

@@ -132,11 +132,15 @@ To watch a tool-routing decision *form* under RL, the model needs **computed-but
 A disciplined search (five axes, two model sizes, each candidate gated against a specific confound)
 found none on `gemma-3-4b-it` or `gemma-3-12b-it`: *computed-downstream* and *uncertain* are
 anti-correlated — mastered-and-deep, or uncertain-and-shallow, **no learnable middle** (the "wall").
-**Scope (a real ceiling):** all five axes were *knowledge-keyed*, where mastered-or-absent is near
-definitional — so the claim is scoped to knowledge routing; **compositional/algorithmic routing is the
-untested, higher-plausibility substrate.** The GRPO/MLX-LoRA gradient path and the whole measurement
-stack are built and verified, and port by setting `FLEET_MODEL_ID`. The result is the bound + the method
-(confound-specific gates that caught false positives in both directions).
+**The wall is task-class-specific.** All five negative axes were *knowledge-keyed* (mastered-or-absent is
+near-definitional there). A **compositional** axis (exp 6 — latitude comparison: combine two held facts,
+difficulty = the combination) **clears the joint gate at the same 4B model**: far-gap mastered (fact-known),
+close-gap genuinely soft in the real-model logits, comparison decoded *downstream* — the first candidate
+the rigor doesn't bust (pending n≥60 confirmation). So *knowledge-keyed* routing has no learnable middle,
+but *compositional* routing is **computed-but-imperfect** — the exp-5 substrate, located at 4B, no download.
+The GRPO/MLX-LoRA gradient path and the whole stack are built and verified; `lora_loop.py` runs the
+learning transient against it once confirmed. The result is the bound, the located substrate, **and** the
+method (confound-specific gates that caught false positives in both directions).
 
 ## Working discipline
 
