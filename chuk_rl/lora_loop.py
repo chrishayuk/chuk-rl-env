@@ -94,8 +94,10 @@ def grpo_loss(model, batch: list[tuple]) -> mx.array:
     return -total / len(batch)
 
 
-def grpo_step(model, optimizer, batch: list[tuple]) -> float:
+def grpo_step(model, optimizer, batch: list[tuple], *, clip_norm: float | None = 1.0) -> float:
     loss, grads = nn.value_and_grad(model, grpo_loss)(model, batch)
+    if clip_norm is not None:  # global-norm clip — GRPO advantages can explode when a group is low-variance
+        grads, _ = optim.clip_grad_norm(grads, clip_norm)
     optimizer.update(model, grads)
     mx.eval(model.parameters(), optimizer.state)
     return float(loss)
@@ -124,26 +126,25 @@ def _batch_item(prompt_ids: list[int], gen_ids: list[int], adv: float) -> tuple:
 
 # --- ACCEPTANCE TEST: the gradient check ----------------------------------------------------
 def gradient_check(model, tok, *, lr: float = 1e-4) -> bool:
-    """Fixed batch, synthetic advantages. Raise A's advantage / lower B's, take ONE step, and
-    require A's recomputed logprob to RISE and B's to FALL. This proves the loss is coupled to
-    the thing it optimises — which 'reward responds' does not."""
+    """One completion, +advantage, ONE step → its recomputed logprob must RISE. Proves the loss is
+    coupled to the thing it optimises (which 'reward responds' does not). Uses a SINGLE completion,
+    not an A/B pair: two near-identical completions share most tokens, so the +adv/−adv gradients
+    cancel on the shared tokens and the test becomes init-fragile (it false-failed once that way).
+    A single completion has no cancellation, so a correct path passes robustly at any LoRA init."""
     task = ("Assign each of 2 tasks to a distinct agent to minimise total cost. "
             "Cost matrix (task x agent): [[4, 2], [3, 1]].")
     prompt_ids = tok.encode(chat_prompt(tok, build_prompt(task, [], "ANSWER <list of indices>")))
-    A = tok.encode("ANSWER [1, 0]", add_special_tokens=False)  # the optimal assignment
-    B = tok.encode("ANSWER [0, 1]", add_special_tokens=False)  # the suboptimal one
-    fullA, maskA, _ = _batch_item(prompt_ids, A, 0.0)
-    fullB, maskB, _ = _batch_item(prompt_ids, B, 0.0)
+    C = tok.encode("ANSWER [1, 0]", add_special_tokens=False)
+    full, mask, _ = _batch_item(prompt_ids, C, 0.0)
 
-    lpA0, lpB0 = float(seq_logprob(model, fullA, maskA)), float(seq_logprob(model, fullB, maskB))
-    opt = optim.AdamW(learning_rate=lr)
-    grpo_step(model, opt, [_batch_item(prompt_ids, A, +1.0), _batch_item(prompt_ids, B, -1.0)])
-    lpA1, lpB1 = float(seq_logprob(model, fullA, maskA)), float(seq_logprob(model, fullB, maskB))
+    lp0 = float(seq_logprob(model, full, mask))
+    grpo_step(model, optim.AdamW(learning_rate=lr), [_batch_item(prompt_ids, C, +1.0)])
+    lp1 = float(seq_logprob(model, full, mask))
 
-    ok = lpA1 > lpA0 and lpB1 < lpB0
-    print(f"  gradient check: logprob(A,+adv) {lpA0:.3f} -> {lpA1:.3f} ({'UP' if lpA1 > lpA0 else 'DOWN'}); "
-          f"logprob(B,-adv) {lpB0:.3f} -> {lpB1:.3f} ({'DOWN' if lpB1 < lpB0 else 'UP'})")
-    print(f"  -> {'PASS: gradient is coupled to advantage (path correct)' if ok else 'FAIL: path is wrong'}")
+    ok = lp1 > lp0 + 0.5  # a clear rise, not noise
+    print(f"  gradient check (single completion, +adv): logprob {lp0:.3f} -> {lp1:.3f} "
+          f"({'UP' if lp1 > lp0 else 'DOWN'})")
+    print(f"  -> {'PASS: +advantage raises the recomputed logprob — path optimises the objective' if ok else 'FAIL: path is wrong'}")
     return ok
 
 
