@@ -132,9 +132,11 @@ To watch a tool-routing decision *form* under RL, the model needs **computed-but
 A disciplined search (five axes, two model sizes, each candidate gated against a specific confound)
 found none on `gemma-3-4b-it` or `gemma-3-12b-it`: *computed-downstream* and *uncertain* are
 anti-correlated — mastered-and-deep, or uncertain-and-shallow, **no learnable middle** (the "wall").
-The GRPO/MLX-LoRA gradient path and the whole measurement stack are built and verified; they port to a
-larger model by setting `FLEET_MODEL_ID`. The result is the bound + the method (confound-specific gates
-that caught false positives in both directions).
+**Scope (a real ceiling):** all five axes were *knowledge-keyed*, where mastered-or-absent is near
+definitional — so the claim is scoped to knowledge routing; **compositional/algorithmic routing is the
+untested, higher-plausibility substrate.** The GRPO/MLX-LoRA gradient path and the whole measurement
+stack are built and verified, and port by setting `FLEET_MODEL_ID`. The result is the bound + the method
+(confound-specific gates that caught false positives in both directions).
 
 ## Working discipline
 

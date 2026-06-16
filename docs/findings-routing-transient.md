@@ -8,10 +8,17 @@ substrate. We did not find one on `gemma-3-4b-it`, and a port to `gemma-3-12b-it
 either. Across **five candidate axes and two model sizes**, *computed-downstream* and *uncertain* came
 out **anti-correlated**: where the model computes a routing decision it has already mastered it (deep
 + saturated); where it is unsure, the signal is shallow (lexical/morphological), novel (unknown), or a
-measurement artifact. There is **no learnable middle** for a formation transient to live in at this
-scale. That bound — and the discipline of confound-specific gates that produced it — is the result.
-The apparatus is validated and ready; it runs unchanged against a larger model the moment one exhibits
-the substrate.
+measurement artifact — **no learnable middle.**
+
+**Scope — and it is a real ceiling, not a footnote.** All five axes are **knowledge-keyed** ("does the
+model hold fact X about entity Y"), and knowledge *is* the canonical mastered-or-absent regime, so
+"no middle" there is close to definitional. The claim this evidence supports is therefore narrow:
+*knowledge-keyed* tool routing on Gemma-3-4B/12B has no learnable middle. The computed-but-imperfect
+substrate most plausibly lives in **compositional / algorithmic** routing (multi-part queries, dispatch
+under conflicting cues), where difficulty is not factual recall — and that was **not searched.** So the
+honest result is the bound *plus its boundary*, and the **method** — confound-specific gates that caught
+false positives in both directions — is the half that generalizes. The apparatus is validated and runs
+unchanged against a larger model or a new task class the moment one exhibits the substrate.
 
 This document is the synthesis. The chronological results and exact numbers live in
 [`experiments/README.md`](../experiments/README.md); each experiment is a commit.
@@ -92,15 +99,23 @@ suffices, deep-computed only where mastered, with no learnable middle.** *Comput
 - where there **is** room (eurozone 42%, drive_left 67%), the decode is **shallow** (L2–L6) — a fast
   factual/lexical lookup, or morphology, or a measurement artifact.
 
-So there is no *computed-but-imperfect* routing for a formation transient to act on at this scale. This
-is **load-bearing, not fatigue**: the two most promising counter-candidates (the salience soft band and
-the 12B eurozone intersection) were each chased to ground and busted on evidence, not assumed away.
+So there is no *computed-but-imperfect* **knowledge-keyed** routing for a formation transient to act on
+at this scale. This is **load-bearing, not fatigue**: the two most promising counter-candidates (the
+salience soft band and the 12B eurozone intersection) were each chased to ground and busted on
+evidence, not assumed away.
 
-**The one live signal** is a **modest deepening trend**: eurozone's crossover fraction moved 0.06→0.12
-and its L0 dropped 0.50→0.29 from 4B→12B — the right direction, still under the 0.22 "computed" bar.
-Linear extrapolation puts 27B around 0.16–0.18, i.e. likely still short. Whether the trend crosses or
-plateaus at larger scale is **open** (and the cached Gemma-4 models are unsupported by the installed
-`mlx_lm`, so the clean next rung — `gemma-3-27b-it` — is a download, not a local run).
+**A hint, deliberately not promoted to a signal:** eurozone's crossover fraction moved 0.06→0.12 and
+its L0 dropped 0.50→0.29 from 4B→12B — the right direction. But it does **not** clear its own gate, so
+we do not lean on it in either direction. (i) **No error bar:** n≈24 and crossover-layer is a noisy
+estimator; we require n≥60 for a *confirmed* substrate, so 0.06-vs-0.12 at two scales is not a
+measured trend. (ii) **The extrapolation is unidentifiable:** two points cannot distinguish
+linear-in-log-params (→ ~0.16 at 27B, short) from linear-in-raw-params (→ ~0.23, which *crosses* 0.22);
+nothing in the data picks the axis. (iii) **The bar is relative, not absolute:** the trustworthy 12B
+verdict placed eurozone *between* coastal (0.33) and drive_left (0.04) **on the same run** — so a
+faithful 27B test must re-measure those references there and re-rank, which is a *download, not an
+extrapolation*. By this document's own standard — a clean number is not a finding until the variance is
+shown to be made of the right thing — the deepening trend fails its own bar and cannot be a decision
+input. It is genuinely **open** whether scale relaxes the wall.
 
 ## 5. The method is the other half of the result
 
@@ -115,16 +130,24 @@ held.
 
 ## 6. Limitations (honest boundary)
 
-- **Scale.** Two model sizes, one family (Gemma-3). The trend hints the wall may relax with scale; we
-  have not tested ≥27B.
-- **n.** Per-axis n is small (24–36); enough to *locate* bands and rank candidates, not to pin exact
-  crossover layers. A confirmed substrate would need n ≥ 60.
-- **External corroboration is corroboration, not proof.** The broader "surface-keyed / mastered-or-
-  novel" picture is consistent with prior retrieval work (LARQL E15 retrieval tiers; the Sydney→Canberra
-  capitals split). Those legs are from that prior record, not re-verified in this repo. The in-repo legs
-  (exp 1/3/4/4b/4d/4e/4f/5-pre) are independently sufficient for the narrower claim — *binary tool
-  routing on Gemma-3-4B/12B has no learnable middle.* Lead with that; treat the wider framing as support.
-- **Domain.** Tool routing specifically. Other decision types may differ.
+- **Task class — the ceiling on the whole claim.** All five axes are **knowledge-keyed** (capitals,
+  eurozone membership, driving side, coastalness, salience): "does the model hold fact X about entity Y."
+  Knowledge is the canonical mastered-or-absent regime, so finding no middle there is close to
+  *definitional* — it is weak evidence about routing in general. The substrate most plausibly lives in
+  **compositional / algorithmic** routing, where difficulty is the *combination* (multi-part query,
+  dispatch under conflicting cues, a decision that requires integrating two held facts the model is
+  individually sure of) rather than recall. That class was **not searched.** It is the single biggest
+  open question and it bounds everything above.
+- **Scale.** Two sizes, one family (Gemma-3). The deepening hint (§4) is *not* a measured trend (no error
+  bar, n≈24) and its extrapolation is unidentifiable (log- vs raw-params disagree on whether 27B clears
+  the bar), so we make no scaling claim — only that ≥27B is untested.
+- **n.** Per-axis n is small (24–36); enough to *locate* bands and rank candidates, not to pin crossover
+  layers. A confirmed substrate — or a confirmed scaling trend — would need n ≥ 60.
+- **External corroboration is corroboration, not proof.** The broader "surface-keyed / mastered-or-novel"
+  picture is consistent with prior retrieval work (LARQL E15 retrieval tiers; the Sydney→Canberra capitals
+  split). Those legs are from that prior record, not re-verified here. The in-repo legs (exp 1/3/4/4b/4d/
+  4e/4f/5-pre) are independently sufficient for the narrow claim — *knowledge-keyed tool routing on
+  Gemma-3-4B/12B has no learnable middle.* Lead with that; treat the wider framing as support.
 
 ## 7. What is delivered, and what's next
 
@@ -134,9 +157,19 @@ verified correct; the proof the instrument reads a genuine deep routing decision
 real-model-anchored logit-lens and scaled-depth method; and `load_gemma` parameterized by
 `FLEET_MODEL_ID` so the whole stack ports to any supported model by changing one string.
 
-**To resume the hunt:** point `FLEET_MODEL_ID` at a larger model (`gemma-3-27b-it`, or Gemma-4 once
-`mlx_lm` supports it), re-run the exp-4 joint gate **with the scaled-depth rigor**, and check whether a
-property crosses into computed-downstream *with room*. If one does, it is the exp-5 task — and
-`lora_loop.py` runs the learning-transient capture against it with no apparatus changes. If the wall
-holds at 27B+, that sharpens this result from "no substrate at 4B/12B" to "no substrate up to N", which
-is a stronger statement about where RLVR-mechanistic-interpretability of routing needs to be done.
+**To resume the hunt — and the higher-EV move is the task class, not the scale rung.** Two ways forward;
+the cost asymmetry favors the first:
+
+1. **A compositional / algorithmic routing axis at 4B** (no download). This is the untested class where
+   the substrate is most likely to exist — and if the wall is a property of *knowledge-keyed* tasks, a
+   larger model on a knowledge axis just re-confirms a near-definitional result. Same apparatus, same
+   joint gate (with scaled-depth rigor); only the task changes. Highest expected information per unit cost.
+2. **A larger model on the existing gate** (`gemma-3-27b-it` — a ~54G download, since the cached Gemma-4
+   models are unsupported by the installed `mlx_lm`). Worth it only if the scaling question itself is the
+   target; and note the faithful test must **re-measure the coastal/drive_left references at 27B** and
+   re-rank eurozone between them (per §4) — not extrapolate the 4B/12B bar.
+
+If a property crosses into computed-downstream *with room* under either, it is the exp-5 task and
+`lora_loop.py` runs the learning-transient capture against it with no apparatus changes. **If neither is
+pursued, conclude on diminishing-returns/cost grounds — not on the extrapolation, which by §4 cannot
+carry the decision.** Either way the in-repo bound and the method stand.
