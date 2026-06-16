@@ -424,3 +424,19 @@ rigor (scaled depth + top-k + mid-stream stability) onto the eurozone gate to co
 holds, **eurozone @ 12B is the exp-5 task** and the LoRA loop (`lora_loop.py`) runs against it unchanged; if
 the rigor busts it, escalate to 27B/31B (also cached). Either way the wall claim at 4B stands — what's
 updated is that scaling shows the predicted crack opening.
+
+**Verified (`verify_eurozone_12b.py`) — the scaled rigor BUSTS it.** Crossover as a fraction of depth,
+against the two references on the same run: coastal (computed-downstream) **0.33**, drive_left (shallow-
+lexical) **0.04**, **eurozone 0.12** — right next to the shallow reference, nowhere near the computed one.
+Euro-membership is *known* (100% on the fact-check) and decodable, but **early-onset (L6) = fast factual
+recall, not computed-imperfect routing.** The exp-4 gate's "IN INTERSECTION" was the un-scaled 34-layer
+threshold (xo≥6) misfiring on 48 layers — a false positive the scaled check caught before it reached the
+loop. So the room⇔shallow anti-correlation (the wall) **holds at 12B too**: where there's room (eurozone
+42%, drive_left 67%) the decode is shallow; where it's deep (coastal L16) it's mastered (0% room).
+
+What survives is a **modest deepening trend** vs 4B (eurozone crossover fraction 0.06→0.12, L0 0.50→0.29) —
+right direction, still under the 0.22 bar. **Open question, not a finding:** does the trend continue at
+27B/31B (cached) and cross into computed-downstream-with-room, or plateau shallow (the wall robust across
+scale)? The 12B datapoint says: bigger helped a little, not enough; the substrate is still not located.
+*(Method note: the verify script's first run had a summary-line bug printing "CONFIRMED" while the per-row
+scaled gate correctly said SHALLOW — the row gate is authoritative; bug fixed.)*
