@@ -140,10 +140,15 @@ difficulty = the combination) is **behaviorally confirmed at n≥60 on the same 
 → computed, not guessed). So *knowledge-keyed* routing has no learnable middle, but *compositional* routing
 is **computed-but-imperfect** — the exp-5 substrate, located at 4B, no download. *(Held honest: the
 depth/downstream statistic washes out at n≥60 and the decode CV wants city-disjoint folds — both resolved by
-the loop's RL delta, not chased on the frozen model.)* The GRPO/MLX-LoRA gradient path and the whole stack
-are built and verified; **`lora_loop.py` runs the learning transient against it next.** The result is the
-bound, the located substrate, **and** the method (confound-specific gates that caught false positives in
-both directions).
+the loop's RL delta, not chased on the frozen model.)* And the **capstone (exp 5) landed**: trained on that substrate (GRPO/MLX-LoRA, city-disjoint train/eval),
+the frozen soft routing **sharpens under RL** — eval P(correct) on held-out-city close pairs **0.52 → 1.00**
+(held), settling ~0.68, slot-randomized and city-disjoint, so it **generalized the comparison to unseen
+cities** (the soft→hard-gate learning transient — the thing the whole stack was built to capture). *(Honest:
+training isn't perfectly stable, and the mechanistic "resolving layer moves" isn't clean — the decode
+saturates across a plateau; the clean claim is behavioral.)* The result is the **bound** (knowledge-keyed has
+no middle), the **located + confirmed substrate** (compositional), the **captured transient**, **and** the
+**method** (confound-specific gates that caught false positives in both directions — and forced the two
+fixes that made the transient real: a robust gate and a position-shortcut-free rollout).
 
 ## Working discipline
 

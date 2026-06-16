@@ -37,6 +37,15 @@ and both are naturally resolved by the loop. The **method** — confound-specifi
 positives in both directions, including the two false "CONFIRMED"s the depth metrics tried to print here —
 is the half that generalizes.
 
+**And the capstone landed (exp 5).** Trained on that substrate (GRPO/MLX-LoRA, city-disjoint train/eval),
+the frozen-model soft routing **sharpens under RL**: eval P(correct) on held-out-city close pairs goes from
+**0.52 (≈ chance) → 1.00** (held, steps 15–35), settling ~0.68 — on *slot-randomized, city-disjoint* eval,
+so the model **generalized the latitude comparison to unseen cities** (not position, not memorization).
+That is the **soft→hard-gate learning transient** this project was built to capture: RL sharpening a
+represented-but-soft *computed* routing decision. (Honest limits: training isn't perfectly stable, and the
+*mechanistic* "resolving layer moves" claim is not clean — the decode saturates at 1.00 across a plateau, so
+its argmax-layer is noisy. The clean result is behavioral.)
+
 This document is the synthesis. The chronological results and exact numbers live in
 [`experiments/README.md`](../experiments/README.md); each experiment is a commit.
 
@@ -189,17 +198,24 @@ knowledge axes lacked, behaviorally confirmed at n≥60. So the path is:
    correct answer represented (clears the shuffled control). What's *not* nailed is the depth statistic
    (it washes out at n≥60) and a leak-free decode (split CV folds by city) — both deferred to the loop's
    readout rather than chased further on the frozen model.
-2. **Run the loop — the next action.** `lora_loop.py` captures the learning transient against this
-   substrate unchanged (`FLEET_MODEL_ID` default 4B; SolverEnv → a latitude-comparison routing env):
-   does RL *sharpen* the represented-but-soft close-pair comparison (the soft→hard-gate question), and —
-   read with a **city-disjoint per-checkpoint decode** — does the resolving layer move? That single run
-   resolves the two frozen-model caveats (depth, leakage) as a by-product, because the *delta* under RL
-   is the signal, not the static curve.
+2. **Run the loop — DONE (exp 5, the capstone).** `exp5_latitude_transient.py` (GRPO/MLX-LoRA,
+   city-disjoint train/eval, per-checkpoint tap) captured the transient: eval P(correct) on held-out-city
+   close pairs **0.52 → 1.00** (held, steps 15–35), settling ~0.68 — slot-randomized and city-disjoint, so
+   RL **generalized the comparison to unseen cities**, the soft→hard gate forming. *Caveats:* training not
+   perfectly stable (early dip; settles 0.68 not 1.00); the **mechanistic "resolving layer moves" is NOT
+   clean** — the decode saturates at 1.00 across a plateau, so its argmax-layer (L14→L22) is noisy. The
+   *behavioral* transient is the clean result; the layer-shift needs a sharper decode (or a non-saturating
+   readout). Two failure modes the run exposed and fixed: the A/B gradient check was init-fragile (→
+   single-completion check) and GRPO took a **position-bias shortcut** with per-step fixed slots and
+   collapsed on low-variance groups (→ per-sample slot randomization + advantage/grad clipping).
 3. **Scaling (`gemma-3-27b-it`, ~54G) is now optional and secondary** — a separate question (does the
    knowledge wall relax with size), not the path to a substrate. If ever run, the faithful test
    re-measures the coastal/drive_left references **at 27B and at n ≥ 60** (re-ranking two references at
    n≈24 each inherits the same noisy-crossover problem the trend has) — it buys a clean answer only if it
    also buys the sample size; do **not** extrapolate the 4B/12B bar (§4).
+4. **Sharpen the mechanistic readout** (the one genuinely-open thread): a non-saturating per-layer decode
+   (or logit-lens onset) so "does the resolving layer move under RL" can be answered cleanly — the static
+   decode plateauing at 1.00 is why it isn't, yet.
 
 The in-repo result now reads: *knowledge-keyed* tool routing on Gemma-3-4B/12B has no learnable middle,
 but *compositional* routing on the same 4B model is computed-but-imperfect (pending n≥60 confirmation) —
