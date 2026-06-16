@@ -117,12 +117,24 @@ P0 + the P1 spine are built, run, and verified end to end:
 | `chuk_rl` GRPO loop + curriculum + post-hoc instrumented tap | real (stub policy) |
 | `chuk_rl` real text policy — `mlx_gemma_policy` (local Gemma-3-4b-it) / `chuk_llm_policy` (API) | real, run end-to-end |
 | `chuk_rl` instrumented forward (B) — residual capture on a pinned rollout, deterministic | real, first readout done |
-| named-feature (vindex gate) readout, `chuk-sandbox`, dem/tides/her/maritime envs | not yet built |
+| `chuk_rl/lora_loop.py` — GRPO/MLX-LoRA gradient path (exp-5 Slice 1) | real, gradient-check verified |
+| `experiments/` substrate hunt (exps 1→5-pre, 4B + 12B port) | done — see findings below |
+| named-feature (vindex gate) readout | done (negative — basis mismatch, exp 2) |
+| `chuk-sandbox`, dem/tides/her/maritime envs | not yet built |
 
 Empirically demonstrated: tool-fidelity GT flattens once competent (`train_demo`); independent
 GT catches a faithful-but-wrong tool and grades near-misses (`physics_demo`); a real difficulty
 axis keeps the gradient alive and curriculum ratchets EASY→VERY_HARD (`solver_demo`,
 `curriculum_demo`); the instrumented tap stays byte-identical across difficulty changes.
+
+**Findings — the substrate hunt ([docs/findings-routing-transient.md](docs/findings-routing-transient.md)).**
+To watch a tool-routing decision *form* under RL, the model needs **computed-but-imperfect** routing.
+A disciplined search (five axes, two model sizes, each candidate gated against a specific confound)
+found none on `gemma-3-4b-it` or `gemma-3-12b-it`: *computed-downstream* and *uncertain* are
+anti-correlated — mastered-and-deep, or uncertain-and-shallow, **no learnable middle** (the "wall").
+The GRPO/MLX-LoRA gradient path and the whole measurement stack are built and verified; they port to a
+larger model by setting `FLEET_MODEL_ID`. The result is the bound + the method (confound-specific gates
+that caught false positives in both directions).
 
 ## Working discipline
 

@@ -1,5 +1,9 @@
 # Experiments
 
+> **Synthesis:** for the coherent narrative of what this program found — the substrate hunt, the
+> wall, and the method — read [`docs/findings-routing-transient.md`](../docs/findings-routing-transient.md).
+> This file is the chronological lab log with the exact numbers behind it.
+
 The research program for the instrument. Grouped by what they need — and the honest boundary
 is that the first group is **calibration** (does the instrument read cleanly, and where to
 point it) while every genuine **finding** is in the second group, which gates on the
