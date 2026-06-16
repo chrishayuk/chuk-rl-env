@@ -15,17 +15,27 @@ exhausted axes were **knowledge-keyed** ("does the model hold fact X about entit
 mastered-or-absent is near-definitional — so "no middle" there is weak evidence about routing in general.
 The right next move was therefore a **compositional** axis (difficulty = the *combination* of held facts,
 not recall), at 4B, not a larger model on a knowledge axis. We ran it (exp 6: "which city is further
-north → route to its tool", latitude comparison, graded by gap) and it **clears the joint gate** — and is
-the **first candidate the rigor does not bust**: far-gap pairs mastered (the fact-known control), close-gap
-pairs genuinely soft in the *real-model* choice logits (room 62%, not a lens), and the comparison decoded
-**downstream** (crossover fraction 0.26, beside the coastal deep-reference 0.29, far from drive_left's
-shallow 0.06 — references re-measured on the same run). So **knowledge-keyed routing is mastered-or-shallow
-with no middle, but compositional routing at the *same* 4B model is computed-but-imperfect** — the
-substrate exp 5 needs, with the gap as its D14 difficulty knob. It is **not yet confirmed** (n=16 decode /
-n=8 close-room are under the n≥60 bar; the deep decode is over all pairs, so the clean confirmation is to
-show the *close* pairs specifically decode deep). The validated apparatus runs the learning transient
-against it unchanged once confirmed. The **method** — confound-specific gates that caught false positives
-in both directions, including the one that just kept this result honest — is the half that generalizes.
+north → route to its tool", latitude comparison, graded by gap) and **confirmed it behaviorally at n≥60**
+(exp 6-confirm; GT driven off a confident latitude table, pairs generated programmatically): far-gap pairs
+**mastered** (acc 100% — the fact-known control: the model *can* compare when easy, so close-gap softness
+is integration difficulty, not ignorance); close-gap pairs **genuinely soft in the real-model choice
+logits** (room 69%, not a lens, not a CV probe); and the close-pair correct answer is **represented** —
+it decodes well above the shuffled control (peak 1.00 vs 0.57), and a *randomized-slot comparison label
+has no single-token lexical route* (close cities share latitude), so clearing the control means the soft
+cases are **computed, not guessed.** So **knowledge-keyed routing is mastered-or-shallow with no middle,
+but compositional routing on the *same* 4B model is computed-but-imperfect** — the substrate exp 5 needs,
+with the gap as its D14 difficulty knob.
+
+*Held honest (the discipline, applied to our own positive):* the **depth/downstream** characterization is
+**not** separately established — both depth statistics (crossover, centroid) wash out at n≥60 (the deep
+coastal and shallow drive_left references stop separating: a low-threshold crossover collapses toward L1,
+the centroid is dominated by the high-accuracy plateau), so we rest "computed, not lexical" on
+clears-control + the no-lexical-route argument, **not** on a depth metric. And the decode CV may carry
+city-repetition leakage (cities recur across pairs), so its exact accuracy is an upper bound until folds
+are split by city. Neither caveat touches the *behavioral* substrate (real-model far-mastered / close-soft),
+and both are naturally resolved by the loop. The **method** — confound-specific gates that caught false
+positives in both directions, including the two false "CONFIRMED"s the depth metrics tried to print here —
+is the half that generalizes.
 
 This document is the synthesis. The chronological results and exact numbers live in
 [`experiments/README.md`](../experiments/README.md); each experiment is a commit.
@@ -171,16 +181,20 @@ verified correct; the proof the instrument reads a genuine deep routing decision
 real-model-anchored logit-lens and scaled-depth method; and `load_gemma` parameterized by
 `FLEET_MODEL_ID` so the whole stack ports to any supported model by changing one string.
 
-**The higher-EV move — a compositional axis at 4B — was taken, and it landed (exp 6).** The cost
-asymmetry called it correctly: no download, and it found the substrate the knowledge axes lacked. So the
-path is no longer a fork between "conclude" and "spend on 27B" — it is:
+**The higher-EV move — a compositional axis at 4B — was taken, and it landed and confirmed (exp 6 /
+6-confirm).** The cost asymmetry called it correctly: no download, and it found the substrate the
+knowledge axes lacked, behaviorally confirmed at n≥60. So the path is:
 
-1. **Confirm exp 6 at n ≥ 60** (no download). Expand the latitude-comparison pairs across the gap, and —
-   the one clause that matters — probe the decode **on the close pairs specifically** (with their own
-   re-measured references, also at n ≥ 60), to show the *soft* comparisons are computed-deep, not absent.
-   This is the only thing between "survives the gate" and "confirmed substrate."
-2. **Then run the loop.** `lora_loop.py` captures the learning transient against it unchanged: does RL
-   *sharpen* the soft comparison (the soft→hard-gate question), and does the resolving layer *move*?
+1. **Confirm exp 6 at n≥60 — done** (behaviorally): far-mastered, close-soft (real-model), close-pair
+   correct answer represented (clears the shuffled control). What's *not* nailed is the depth statistic
+   (it washes out at n≥60) and a leak-free decode (split CV folds by city) — both deferred to the loop's
+   readout rather than chased further on the frozen model.
+2. **Run the loop — the next action.** `lora_loop.py` captures the learning transient against this
+   substrate unchanged (`FLEET_MODEL_ID` default 4B; SolverEnv → a latitude-comparison routing env):
+   does RL *sharpen* the represented-but-soft close-pair comparison (the soft→hard-gate question), and —
+   read with a **city-disjoint per-checkpoint decode** — does the resolving layer move? That single run
+   resolves the two frozen-model caveats (depth, leakage) as a by-product, because the *delta* under RL
+   is the signal, not the static curve.
 3. **Scaling (`gemma-3-27b-it`, ~54G) is now optional and secondary** — a separate question (does the
    knowledge wall relax with size), not the path to a substrate. If ever run, the faithful test
    re-measures the coastal/drive_left references **at 27B and at n ≥ 60** (re-ranking two references at

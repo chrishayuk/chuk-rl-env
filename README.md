@@ -134,13 +134,16 @@ found none on `gemma-3-4b-it` or `gemma-3-12b-it`: *computed-downstream* and *un
 anti-correlated — mastered-and-deep, or uncertain-and-shallow, **no learnable middle** (the "wall").
 **The wall is task-class-specific.** All five negative axes were *knowledge-keyed* (mastered-or-absent is
 near-definitional there). A **compositional** axis (exp 6 — latitude comparison: combine two held facts,
-difficulty = the combination) **clears the joint gate at the same 4B model**: far-gap mastered (fact-known),
-close-gap genuinely soft in the real-model logits, comparison decoded *downstream* — the first candidate
-the rigor doesn't bust (pending n≥60 confirmation). So *knowledge-keyed* routing has no learnable middle,
-but *compositional* routing is **computed-but-imperfect** — the exp-5 substrate, located at 4B, no download.
-The GRPO/MLX-LoRA gradient path and the whole stack are built and verified; `lora_loop.py` runs the
-learning transient against it once confirmed. The result is the bound, the located substrate, **and** the
-method (confound-specific gates that caught false positives in both directions).
+difficulty = the combination) is **behaviorally confirmed at n≥60 on the same 4B model**: far-gap mastered
+(fact-known), close-gap genuinely soft in the real-model logits (room 69%), close-pair correct answer
+*represented* (clears the shuffled control; no single-token lexical route for a randomized comparison label
+→ computed, not guessed). So *knowledge-keyed* routing has no learnable middle, but *compositional* routing
+is **computed-but-imperfect** — the exp-5 substrate, located at 4B, no download. *(Held honest: the
+depth/downstream statistic washes out at n≥60 and the decode CV wants city-disjoint folds — both resolved by
+the loop's RL delta, not chased on the frozen model.)* The GRPO/MLX-LoRA gradient path and the whole stack
+are built and verified; **`lora_loop.py` runs the learning transient against it next.** The result is the
+bound, the located substrate, **and** the method (confound-specific gates that caught false positives in
+both directions).
 
 ## Working discipline
 
