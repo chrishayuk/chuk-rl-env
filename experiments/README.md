@@ -392,3 +392,35 @@ non-saturated integration baseline + common-mode-delta read; Slice 1 (`lora_loop
 path verified; exp 4d proof the instrument reads a genuine deep routing decision (L12); exp 4f's
 real-model-anchored logit-lens method. Point `load_gemma` at a larger MLX model, re-run the exp-4 joint gate
 to locate computed-imperfect routing there, and the loop runs against it with no apparatus changes.
+
+## Result — Experiment 5-pre: the 12B port — "needs a bigger model" converts from bet to datapoint
+
+`load_gemma` now honors `FLEET_MODEL_ID`, so every probe ports unchanged. Pointed at the cached
+`google/gemma-3-12b-it` (48 layers vs 4B's 34). The apparatus generalizes with no edits — the manual forward
+is verified correct on 12B (lens P(Canberra) = real model = 1.000). Re-ran the exp-4 joint gate and the
+salience probe at 12B:
+
+- **Exp-4 gate @ 12B — eurozone crosses INTO the intersection.** `eurozone`: AUC 0.94, **room 42%**, decode
+  **L0=0.29 (chance), crossover L6, peak L18**. At 4B this same property was room-but-*shallow* (crossover
+  L2, L0=0.50); at 12B the decode **deepened** (L2→L6, L0 0.50→0.29) while keeping room — the
+  computed-but-imperfect structure 4B never produced, and exactly what the "bigger model" conclusion
+  predicted. `coastal` stays mastered (AUC 1.00, 0% room); `drive_left` has 67% room but crossover L2
+  (still shallow-lexical).
+- **Salience @ 12B — more mastered, not the axis.** SUBSTRATE NONE; 12B even gets the capitals 4B failed
+  (Tanzania, Ivory Coast → real 1.00). The lens-artifact pattern recurs (late "corrections" L38–42, real
+  1.00). The capital axis scales toward mastery with size — not where the substrate lives.
+
+**Status: first positive signal of the hunt, on the trustworthy gate (supervised probe + real-model choice
+logits, not the lens) — but NOT yet confirmed.** Held skepticism in the positive direction: the
+"IN INTERSECTION" verdict uses the un-scaled 34-layer threshold (xo≥6); on 48 layers L6 is proportionally
+shallow (≈L4 of 34) — the *direction* (deeper than 4B) and L0-at-chance are genuine, but "downstream" is
+borderline until re-checked with (i) a depth threshold scaled to 48 layers, (ii) the salience-probe's
+bimodal-vs-diffuse top-k (is the 42% room real tension or diffuse?), and (iii) a mid-stream-stability gate.
+Plus eurozone is n-capped (~20 members) and n=24.
+
+**Revised bottom line.** The "needs a bigger model" extrapolation is now a *datapoint*: at 12B a property
+(eurozone) shows the predicted computed-but-imperfect shape that 4B lacked. Next: port the salience-probe
+rigor (scaled depth + top-k + mid-stream stability) onto the eurozone gate to confirm or bust it; if it
+holds, **eurozone @ 12B is the exp-5 task** and the LoRA loop (`lora_loop.py`) runs against it unchanged; if
+the rigor busts it, escalate to 27B/31B (also cached). Either way the wall claim at 4B stands — what's
+updated is that scaling shows the predicted crack opening.

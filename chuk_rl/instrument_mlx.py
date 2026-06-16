@@ -13,12 +13,16 @@ imports keep chuk_rl usable without MLX.
 from __future__ import annotations
 
 import math
+import os
 from typing import Any
 
 
-def load_gemma(model_id: str = "google/gemma-3-4b-it") -> tuple[Any, Any]:
+def load_gemma(model_id: str | None = None) -> tuple[Any, Any]:
+    """Load the policy/instrument model. Defaults to gemma-3-4b-it; override via the FLEET_MODEL_ID
+    env var (so every probe ports to a larger model unchanged) or the explicit arg."""
     import mlx_lm
 
+    model_id = model_id or os.environ.get("FLEET_MODEL_ID", "google/gemma-3-4b-it")
     return mlx_lm.load(model_id)
 
 
