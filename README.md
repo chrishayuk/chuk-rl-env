@@ -140,18 +140,18 @@ difficulty = the combination) is **behaviorally confirmed at n≥60 on the same 
 → computed, not guessed). So *knowledge-keyed* routing has no learnable middle, but *compositional* routing
 is **computed-but-imperfect** — the exp-5 substrate, located at 4B, no download. *(Held honest: the
 depth/downstream statistic washes out at n≥60 and the decode CV wants city-disjoint folds — both resolved by
-the loop's RL delta, not chased on the frozen model.)* **Exp 5 (capstone) produced a behavioral excursion under RL — mechanism UNVERIFIED.** Eval P(correct) on
-held-out close pairs went 0.52 → (dip 0.32) → 1.00 (held) → 0.68 — *non-monotone*, not a sharpening shape;
-and the **decode is pinned at 1.00 throughout (incl. frozen baseline + the dip)**, so the representation is
-*invariant to the behavior RL changes*. That is consistent with RL moving an output-calibration knob over an
-unchanged representation, and/or the **operands-vs-result confound** (a linear probe composes "norther" from
-represented latitudes even if the model never does — so "decode clears control" ≠ "model computes it"). The
-flat 1.00 also fits a residual slot/format shortcut (this loop took a position shortcut one run earlier).
-**Gated behind un-run checks:** slot-split the eval, gap-stratify it, and the steering test (does the decode
-direction *causally* move the choice logits?). Until then it's an *excursion*, not a transient — and exp 6's
-"computed" downgrades to "represented (operands-or-result undetermined)." The solid, un-downgraded results
-remain: the **bound** (knowledge-keyed = no learnable middle), the **located substrate** (compositional has
-room + far/close fact-known structure), and the **method** (confound-specific gates).
+the loop's RL delta, not chased on the frozen model.)* **Exp 5 (capstone): the slot-split gate BUSTED the clean transient.** Splitting the held-out eval by which
+slot holds the norther city: the frozen baseline is a **`tool_y` slot bias** (P(correct\|x)=0.33 vs
+\|y)=0.94) that averages to "0.52 soft" — *not* a soft comparison. So **exp 6's "room" was largely
+slot-bias-averaged, not a represented-but-soft comparison** (and "decode clears control" was the
+operands-vs-result confound — a probe composes "norther" from represented latitudes even if the model
+doesn't). The "transient" is **oscillation between slot-bias attractors** (`tool_y` → comparison →
+`tool_x`), not sharpening. **One real nugget survives:** steps 15–35 are slot-*symmetric* at 1.00 (norther
+picked on both slots → not a shortcut), so **RL can transiently elicit the genuine comparison — it just
+doesn't hold it.** Un-downgraded and solid: the **bound** (knowledge-keyed = no learnable middle), the
+far/close fact-known structure (the model *can* compare on wide gaps), and the **method** (confound-specific
+gates — which caught this one too, one step late). Open: the steering test (does the decode direction
+*causally* move the choice logits?) on the 15–35 window.
 
 ## Working discipline
 

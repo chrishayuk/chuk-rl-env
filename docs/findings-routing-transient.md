@@ -15,16 +15,17 @@ exhausted axes were **knowledge-keyed** ("does the model hold fact X about entit
 mastered-or-absent is near-definitional — so "no middle" there is weak evidence about routing in general.
 The right next move was therefore a **compositional** axis (difficulty = the *combination* of held facts,
 not recall), at 4B, not a larger model on a knowledge axis. We ran it (exp 6: "which city is further
-north → route to its tool", latitude comparison, graded by gap) and **confirmed it behaviorally at n≥60**
-(exp 6-confirm; GT driven off a confident latitude table, pairs generated programmatically): far-gap pairs
-**mastered** (acc 100% — the fact-known control: the model *can* compare when easy, so close-gap softness
-is integration difficulty, not ignorance); close-gap pairs **genuinely soft in the real-model choice
-logits** (room 69%, not a lens, not a CV probe); and the close-pair correct answer is **represented** —
-it decodes well above the shuffled control (peak 1.00 vs 0.57), and a *randomized-slot comparison label
-has no single-token lexical route* (close cities share latitude), so clearing the control means the soft
-cases are **computed, not guessed.** So **knowledge-keyed routing is mastered-or-shallow with no middle,
-but compositional routing on the *same* 4B model is computed-but-imperfect** — the substrate exp 5 needs,
-with the gap as its D14 difficulty knob.
+north → route to its tool", latitude comparison) — and *initially* read it as a confirmed substrate
+(far-gap mastered; close-gap "room 69%" in the slot-averaged real-model logits; close-pair correct answer
+decoding above shuffled control). **The exp-5 slot-split later undercut that reading** (see the capstone
+note below): splitting by slot shows the frozen close-gap behaviour is largely a **`tool_y` slot bias that
+averages to ~0.5** — so the "room" was substantially slot-bias-averaged, not a represented-but-soft
+*comparison*, and "decode clears control" is the **operands-vs-result confound** (a linear probe composes
+"norther" from the represented latitudes even if the model never does). What *survives*: knowledge-keyed
+routing is mastered-or-shallow with no learnable middle (the five negatives), and the far/close structure
+is real (the model *can* compare on wide gaps). What does **not** survive: "compositional routing is a
+confirmed computed-but-imperfect substrate." The genuine compositional signal is narrower and lives in
+exp 5 — a *transient* RL-elicited slot-symmetric comparison, not a stable frozen-model property.
 
 *Held honest (the discipline, applied to our own positive):* the **depth/downstream** characterization is
 **not** separately established — both depth statistics (crossover, centroid) wash out at n≥60 (the deep
@@ -37,25 +38,32 @@ and both are naturally resolved by the loop. The **method** — confound-specifi
 positives in both directions, including the two false "CONFIRMED"s the depth metrics tried to print here —
 is the half that generalizes.
 
-**Exp 5 (the capstone) produced a behavioral excursion under RL — mechanism UNVERIFIED, NOT yet a transient.**
-Trained on the substrate (GRPO/MLX-LoRA, city-disjoint), eval P(correct) on held-out close pairs went
-**0.52 → (dip 0.32) → 1.00 (held 15–35) → 0.68** — a non-monotone excursion, *not* the monotone "found the
-margin and holds it" shape a sharpening comparison should show. **The decisive red flag:** the decode is
-pinned at **1.00 throughout — including the frozen baseline and the 0.32 dip** — so the representation the
-probe reads is *invariant to the behavior RL changes*. That is consistent with two non-headline stories:
-(i) RL moved an **output-calibration knob** above an unchanged representation, not the comparison; and
-(ii) the **operands-vs-result confound** — "decode clears control" never distinguished *the model composing
-the comparison* from *the residual linearly containing the two latitudes and the probe composing them*; a
-probe reading represented operands gives 1.00 with no computation by the model. (The no-lexical-route
-argument killed the *surface* confound, not this one.) And given this exact loop took a position-bias
-shortcut one run earlier, the **1.00 held flat for five checkpoints is exactly what a residual slot/format
-shortcut looks like** — per-sample randomization decorrelates slot *within a training group*, it does not
-guarantee the *eval* metric is shortcut-free. **Gating checks (not yet run / re-run): (a) slot-split the
-eval P(correct) by correct-tool slot; (b) gap-stratify it — a real comparison should improve more on wider
-gaps; (c) the steering test (does the close-pair decode direction *causally* move the choice logits?) —
-the decisive operands-vs-result test, flagged at exp 6 and skipped.** Until these pass, what is banked is an
-*excursion*, not a transient — and exp 6's "computed" downgrades to "represented (operands-or-result
-undetermined)."
+**Exp 5 (the capstone): the slot-split gate BUSTS the clean transient — and reaches back to exp 6.**
+The "0.52 → 1.00 (held 15–35) → 0.68" curve was overall-P averaging over a slot structure it was hiding.
+Splitting the held-out eval by *which slot holds the norther city*:
+
+| step | P(correct\|x-slot) | P(correct\|y-slot) | \|asym\| | reading |
+|---|---|---|---|---|
+| 0 (frozen) | 0.33 | 0.94 | 0.62 | a **`tool_y` slot bias** — not a soft comparison |
+| 5–10 | 0.01 | 1.00 | 0.99 | strong `tool_y` bias |
+| **15–35** | **1.00** | **1.00** | **0.00** | **slot-symmetric — a genuine comparison** |
+| 40–50 | 1.00 | 0.00 | 1.00 | flipped to a `tool_x` bias |
+
+Three consequences: (1) **The frozen baseline was a slot bias, not "soft-but-represented comparison"** — so
+**exp 6's "room" was substantially slot-bias averaged to ~0.5**, and the decode read the represented operands
+on top (the operands-vs-result confound, realised). The "located + confirmed substrate" claim is undermined.
+(2) **The "transient" is oscillation between slot-bias attractors** (`tool_y` → comparison → `tool_x`), not a
+monotone sharpening. (3) **One real nugget survives:** at steps 15–35 the choice is **slot-symmetric at 1.00**
+(picks the norther on *both* slots) — that *cannot* be a slot shortcut, so **RL can transiently elicit the
+genuine comparison** — it just doesn't stabilise there. Gap-stratification is inconclusive (every state
+saturates at 1.00 or pins at 0.50; nothing intermediate to test the gap-bite). **Still open:** the steering
+test (does the decode direction *causally* move the choice logits?) — the operands-vs-result question, now
+on the 15–35 window specifically.
+
+So the honest state: **not a clean transient, and the substrate claim is weaker than first banked.** What
+holds: a slot-bias-dominated policy that RL can *transiently* push into a genuine slot-symmetric comparison
+(15–35) without holding it. The clean-number-into-the-headline mistake here — shipping "captured / generalised
+/ complete" before the slot-split — is logged as the method's own failure, caught one step too late.
 
 This document is the synthesis. The chronological results and exact numbers live in
 [`experiments/README.md`](../experiments/README.md); each experiment is a commit.
