@@ -85,27 +85,25 @@ def probe_cv(X, y, *, folds=4, lam=1.0, rng):
     return float(np.mean(accs))
 
 
-def tap(model, tok, eval_pairs, rng):
-    """Frozen-forward readout on eval (held-out-city) close pairs: choice P(correct) + per-layer decode."""
-    pcorrect, per, lab = [], {}, []
+def tap(model, tok, eval_pairs, rng=None):
+    """Readout on held-out-city close pairs, with the discriminating splits. Each pair is evaluated under
+    BOTH slots: P(correct | norther in x-slot) and P(correct | norther in y-slot). A slot SHORTCUT shows as
+    asymmetry (e.g. x->1, y->0). Gap-stratified: a real comparison should score higher on WIDER close-gaps."""
+    px, py, tight, wide = [], [], [], []
     for north, south in eval_pairs:
-        correct_x = bool(rng.integers(2))
-        cx, cy = (north, south) if correct_x else (south, north)
-        pid = prompt_ids(tok, north, south, cx, cy)
-        lx, ly = lp_both(model, tok, pid)
-        lc = lx if correct_x else ly; lw = ly if correct_x else lx
-        pcorrect.append(1.0 / (1.0 + math.exp(lw - lc)))
-        for L, v in residual_capture(model, tok, chat_prompt(
-                tok, build_prompt(QUERY.format(a=north, b=south), [], manifest(cx, cy))) + SCAFFOLD).items():
-            per.setdefault(L, []).append(v)
-        lab.append(1 if correct_x else 0)
-    pcorrect = np.array(pcorrect); y = np.array(lab)
-    X = {L: np.stack(v) for L, v in per.items()}; layers = sorted(X)
-    real = np.array([probe_cv(X[L], y, rng=np.random.default_rng(L)) for L in layers])
-    ctrl = np.array([probe_cv(X[L], np.random.default_rng(0).permutation(y), rng=np.random.default_rng(L))
-                     for L in layers])
-    peak_L = int(np.argmax(real - ctrl))
-    return float(pcorrect.mean()), float(np.mean(pcorrect > 0.5)), real, ctrl, peak_L, len(layers)
+        gap = abs(LAT[north] - LAT[south])
+        # norther in x-slot -> correct = tool_x
+        lx, ly = lp_both(model, tok, prompt_ids(tok, north, south, north, south))
+        pcx = 1.0 / (1.0 + math.exp(ly - lx))
+        # norther in y-slot -> correct = tool_y
+        lx2, ly2 = lp_both(model, tok, prompt_ids(tok, north, south, south, north))
+        pcy = 1.0 / (1.0 + math.exp(lx2 - ly2))
+        px.append(pcx); py.append(pcy)
+        (tight if gap < 1.5 else wide).append((pcx + pcy) / 2)
+    overall = float(np.mean([(a + b) / 2 for a, b in zip(px, py)]))
+    return overall, float(np.mean(px)), float(np.mean(py)), \
+        (float(np.mean(tight)) if tight else float("nan"), len(tight)), \
+        (float(np.mean(wide)) if wide else float("nan"), len(wide))
 
 
 def grpo_group(model, tok, optimizer, pair, *, G, rng):
@@ -157,13 +155,15 @@ def main():
     STEPS, G, TAP_EVERY = 50, 8, 5          # finer taps to resolve the rise; + advantage/grad clipping
     trng = np.random.default_rng(1); srng2 = np.random.default_rng(2)
 
-    print(f"\n{'step':>5} | {'eval P(correct)':>15} {'eval acc':>9} | {'decode peakAcc@L':>17} {'(ctrl)':>7}")
-    print("-" * 64)
+    print(f"\n{'step':>5} | {'P(correct)':>10} | {'P|x-slot':>9} {'P|y-slot':>9} {'|asym|':>7} | "
+          f"{'tight<1.5':>10} {'wide>=1.5':>10}")
+    print("-" * 70)
 
     def do_tap(step):
-        mp, acc, real, ctrl, peakL, nL = tap(model, tok, eval_pairs, np.random.default_rng(99))
-        print(f"{step:>5} | {mp:>15.2f} {acc:>9.0%} | {real[peakL]:>10.2f} @L{peakL:<3} {ctrl[peakL]:>7.2f}")
-        return mp, acc, real, peakL, nL
+        ov, pxs, pys, (pt, nt), (pw, nw) = tap(model, tok, eval_pairs)
+        print(f"{step:>5} | {ov:>10.2f} | {pxs:>9.2f} {pys:>9.2f} {abs(pxs - pys):>7.2f} | "
+              f"{pt:>7.2f}(n{nt}) {pw:>7.2f}(n{nw})")
+        return ov, pxs, pys, pt, pw
 
     base = do_tap(0)
     for step in range(1, STEPS + 1):
@@ -171,12 +171,15 @@ def main():
         grpo_group(model, tok, opt, pair, G=G, rng=srng2)
         if step % TAP_EVERY == 0:
             do_tap(step)
-    final = do_tap(STEPS) if STEPS % TAP_EVERY else None
+    fin = do_tap(STEPS) if STEPS % TAP_EVERY else (base if False else None)
 
-    print("\n=== the transient (Δ vs frozen step 0) ===")
-    print(f"  eval P(correct): {base[0]:.2f} -> (watch the column above): sharpening = the soft->hard gate.")
-    print(f"  decode peak layer at step 0: L{base[3]} of {base[4]} -- watch whether it MOVES across checkpoints.")
-    print("  city-disjoint eval => any rise generalizes to held-out cities (not memorized), leak-free decode.")
+    print("\n=== discriminating the EXCURSION (is it a comparison, or a slot shortcut?) ===")
+    print("  SLOT-SPLIT: if P|x-slot and P|y-slot DIVERGE (|asym| large), the metric is a slot shortcut,")
+    print("              not a comparison (per-sample training randomization didn't kill the eval regularity).")
+    print("  GAP-STRAT:  a real comparison should score HIGHER on wide gaps than tight; if flat across gap,")
+    print("              the policy is doing something gap-independent (not the comparison).")
+    print("  (Both un-symmetric/flat => excursion is a shortcut/calibration move, not sharpening. The")
+    print("   decisive operands-vs-result test — steer the decode direction, watch the choice logits — is separate.)")
 
 
 if __name__ == "__main__":
