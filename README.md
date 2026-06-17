@@ -140,15 +140,18 @@ difficulty = the combination) is **behaviorally confirmed at n≥60 on the same 
 → computed, not guessed). So *knowledge-keyed* routing has no learnable middle, but *compositional* routing
 is **computed-but-imperfect** — the exp-5 substrate, located at 4B, no download. *(Held honest: the
 depth/downstream statistic washes out at n≥60 and the decode CV wants city-disjoint folds — both resolved by
-the loop's RL delta, not chased on the frozen model.)* And the **capstone (exp 5) landed**: trained on that substrate (GRPO/MLX-LoRA, city-disjoint train/eval),
-the frozen soft routing **sharpens under RL** — eval P(correct) on held-out-city close pairs **0.52 → 1.00**
-(held), settling ~0.68, slot-randomized and city-disjoint, so it **generalized the comparison to unseen
-cities** (the soft→hard-gate learning transient — the thing the whole stack was built to capture). *(Honest:
-training isn't perfectly stable, and the mechanistic "resolving layer moves" isn't clean — the decode
-saturates across a plateau; the clean claim is behavioral.)* The result is the **bound** (knowledge-keyed has
-no middle), the **located + confirmed substrate** (compositional), the **captured transient**, **and** the
-**method** (confound-specific gates that caught false positives in both directions — and forced the two
-fixes that made the transient real: a robust gate and a position-shortcut-free rollout).
+the loop's RL delta, not chased on the frozen model.)* **Exp 5 (capstone) produced a behavioral excursion under RL — mechanism UNVERIFIED.** Eval P(correct) on
+held-out close pairs went 0.52 → (dip 0.32) → 1.00 (held) → 0.68 — *non-monotone*, not a sharpening shape;
+and the **decode is pinned at 1.00 throughout (incl. frozen baseline + the dip)**, so the representation is
+*invariant to the behavior RL changes*. That is consistent with RL moving an output-calibration knob over an
+unchanged representation, and/or the **operands-vs-result confound** (a linear probe composes "norther" from
+represented latitudes even if the model never does — so "decode clears control" ≠ "model computes it"). The
+flat 1.00 also fits a residual slot/format shortcut (this loop took a position shortcut one run earlier).
+**Gated behind un-run checks:** slot-split the eval, gap-stratify it, and the steering test (does the decode
+direction *causally* move the choice logits?). Until then it's an *excursion*, not a transient — and exp 6's
+"computed" downgrades to "represented (operands-or-result undetermined)." The solid, un-downgraded results
+remain: the **bound** (knowledge-keyed = no learnable middle), the **located substrate** (compositional has
+room + far/close fact-known structure), and the **method** (confound-specific gates).
 
 ## Working discipline
 

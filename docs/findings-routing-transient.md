@@ -37,14 +37,25 @@ and both are naturally resolved by the loop. The **method** — confound-specifi
 positives in both directions, including the two false "CONFIRMED"s the depth metrics tried to print here —
 is the half that generalizes.
 
-**And the capstone landed (exp 5).** Trained on that substrate (GRPO/MLX-LoRA, city-disjoint train/eval),
-the frozen-model soft routing **sharpens under RL**: eval P(correct) on held-out-city close pairs goes from
-**0.52 (≈ chance) → 1.00** (held, steps 15–35), settling ~0.68 — on *slot-randomized, city-disjoint* eval,
-so the model **generalized the latitude comparison to unseen cities** (not position, not memorization).
-That is the **soft→hard-gate learning transient** this project was built to capture: RL sharpening a
-represented-but-soft *computed* routing decision. (Honest limits: training isn't perfectly stable, and the
-*mechanistic* "resolving layer moves" claim is not clean — the decode saturates at 1.00 across a plateau, so
-its argmax-layer is noisy. The clean result is behavioral.)
+**Exp 5 (the capstone) produced a behavioral excursion under RL — mechanism UNVERIFIED, NOT yet a transient.**
+Trained on the substrate (GRPO/MLX-LoRA, city-disjoint), eval P(correct) on held-out close pairs went
+**0.52 → (dip 0.32) → 1.00 (held 15–35) → 0.68** — a non-monotone excursion, *not* the monotone "found the
+margin and holds it" shape a sharpening comparison should show. **The decisive red flag:** the decode is
+pinned at **1.00 throughout — including the frozen baseline and the 0.32 dip** — so the representation the
+probe reads is *invariant to the behavior RL changes*. That is consistent with two non-headline stories:
+(i) RL moved an **output-calibration knob** above an unchanged representation, not the comparison; and
+(ii) the **operands-vs-result confound** — "decode clears control" never distinguished *the model composing
+the comparison* from *the residual linearly containing the two latitudes and the probe composing them*; a
+probe reading represented operands gives 1.00 with no computation by the model. (The no-lexical-route
+argument killed the *surface* confound, not this one.) And given this exact loop took a position-bias
+shortcut one run earlier, the **1.00 held flat for five checkpoints is exactly what a residual slot/format
+shortcut looks like** — per-sample randomization decorrelates slot *within a training group*, it does not
+guarantee the *eval* metric is shortcut-free. **Gating checks (not yet run / re-run): (a) slot-split the
+eval P(correct) by correct-tool slot; (b) gap-stratify it — a real comparison should improve more on wider
+gaps; (c) the steering test (does the close-pair decode direction *causally* move the choice logits?) —
+the decisive operands-vs-result test, flagged at exp 6 and skipped.** Until these pass, what is banked is an
+*excursion*, not a transient — and exp 6's "computed" downgrades to "represented (operands-or-result
+undetermined)."
 
 This document is the synthesis. The chronological results and exact numbers live in
 [`experiments/README.md`](../experiments/README.md); each experiment is a commit.
@@ -198,16 +209,17 @@ knowledge axes lacked, behaviorally confirmed at n≥60. So the path is:
    correct answer represented (clears the shuffled control). What's *not* nailed is the depth statistic
    (it washes out at n≥60) and a leak-free decode (split CV folds by city) — both deferred to the loop's
    readout rather than chased further on the frozen model.
-2. **Run the loop — DONE (exp 5, the capstone).** `exp5_latitude_transient.py` (GRPO/MLX-LoRA,
-   city-disjoint train/eval, per-checkpoint tap) captured the transient: eval P(correct) on held-out-city
-   close pairs **0.52 → 1.00** (held, steps 15–35), settling ~0.68 — slot-randomized and city-disjoint, so
-   RL **generalized the comparison to unseen cities**, the soft→hard gate forming. *Caveats:* training not
-   perfectly stable (early dip; settles 0.68 not 1.00); the **mechanistic "resolving layer moves" is NOT
-   clean** — the decode saturates at 1.00 across a plateau, so its argmax-layer (L14→L22) is noisy. The
-   *behavioral* transient is the clean result; the layer-shift needs a sharper decode (or a non-saturating
-   readout). Two failure modes the run exposed and fixed: the A/B gradient check was init-fragile (→
-   single-completion check) and GRPO took a **position-bias shortcut** with per-step fixed slots and
-   collapsed on low-variance groups (→ per-sample slot randomization + advantage/grad clipping).
+2. **Ran the loop — exp 5 produced an EXCURSION, mechanism UNVERIFIED (see the capstone note above).**
+   `exp5_latitude_transient.py` ran (GRPO/MLX-LoRA, city-disjoint, per-checkpoint tap) and gave a
+   non-monotone P(correct) excursion (0.52→0.32→1.00→0.68) with the decode pinned at 1.00 throughout. That
+   is *not yet* a transient: it's consistent with an output-calibration knob over an invariant
+   representation, the operands-vs-result confound, and/or an eval slot shortcut. **Gating checks before any
+   "sharpening"/"compositional" claim:** (a) slot-split the eval P(correct) by correct-tool slot — directly
+   tests the shortcut this loop already took once; (b) gap-stratify — a real comparison improves more on
+   wider gaps; (c) **steer along the close-pair decode direction and watch the choice logits** — the
+   decisive operands-vs-result test, flagged at exp 6 and skipped. (Two failure modes the run *did* fix: the
+   A/B gradient check was init-fragile → single-completion; GRPO took a position-bias shortcut with per-step
+   slots and collapsed on low-variance groups → per-sample slot randomization + advantage/grad clipping.)
 3. **Scaling (`gemma-3-27b-it`, ~54G) is now optional and secondary** — a separate question (does the
    knowledge wall relax with size), not the path to a substrate. If ever run, the faithful test
    re-measures the coastal/drive_left references **at 27B and at n ≥ 60** (re-ranking two references at
