@@ -1,0 +1,41 @@
+#!/bin/sh
+# commit-msg gate — an empirical-result claim must DECLARE its fresh-condition replication status.
+#
+# Why this exists (read it; it is the point): in this repo's history, positive headlines were committed
+# BEFORE the load-bearing fresh-seed replication ran — even in sessions where the replication had already
+# been NAMED as "the remaining hardening" minutes earlier. The principle ("named control = gate, run it
+# first") was available and did not fire, because the optimism lives at the moment the subject is written
+# and that is exactly when self-doubt is absent. So the gate cannot depend on feeling doubt. This forces a
+# written declaration at commit time, whether or not doubt is felt. Named is not green.
+#
+# Install:  ln -sf ../../scripts/hooks/commit-msg .git/hooks/commit-msg   (or copy + chmod +x)
+# Override: git commit --no-verify   (allowed — but then you are choosing to be the next rollback)
+
+msg=$(cat "$1")
+subject=$(printf '%s\n' "$msg" | sed -n '1p')
+
+# Fire only on subjects that ASSERT a positive empirical result.
+claim='RESOLVE|CONFIRM|PROVEN|VERIFIED|ESTABLISH|DECIDER|CAUSAL|\bEXISTS?\b|\bPASS(ES|ED)?\b|REAL\b|SUBSTRATE (FOUND|LOCATED|CONFIRMED)'
+# Exempt explicit negatives / rollbacks / process commits (they do not assert a positive result).
+exempt='ROLL ?BACK|BUST|WITHDRAW|RETRACT|DOWNGRADE|FALSE (POSITIVE|NEGATIVE)|\bFAIL|DOES NOT|NOT (A )?(RESULT|ESTABLISH)|tooling:|hook'
+
+if printf '%s' "$subject" | grep -Eiq "$claim" && ! printf '%s' "$subject" | grep -Eiq "$exempt"; then
+  if ! printf '%s\n' "$msg" | grep -Eiq '^Replication:'; then
+    echo "──────────────────────────────────────────────────────────────────────────" >&2
+    echo "  COMMIT BLOCKED — empirical-result claim with no 'Replication:' declaration." >&2
+    echo >&2
+    echo "  Your subject asserts a result. A held-out split is NOT enough: splits of one" >&2
+    echo "  run share the run. The gate is fresh seeds / fresh conditions, GREEN AND IN" >&2
+    echo "  HAND — not named, not planned. Add a trailer line stating where it stands:" >&2
+    echo >&2
+    echo "    Replication: green (N fresh seeds, held-out)   # it replicated -> earns the claim" >&2
+    echo "    Replication: none — PROVISIONAL                # not run -> mark the SUBJECT provisional too" >&2
+    echo "    Replication: n/a (negative / process / non-empirical)" >&2
+    echo >&2
+    echo "  Named is not green. The gate fires here because optimism does not fire doubt." >&2
+    echo "  Override: git commit --no-verify  (then own being the next rollback)." >&2
+    echo "──────────────────────────────────────────────────────────────────────────" >&2
+    exit 1
+  fi
+fi
+exit 0

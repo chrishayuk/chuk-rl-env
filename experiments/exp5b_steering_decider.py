@@ -329,11 +329,16 @@ def run_confirmation(model, tok, eval_pairs, shared, x_id, y_id, dxy):
           f"sign-consistent={r['sign_ok']})")
     print(f"  null (60 norm-matched random): mean={r['null_mean']:+.3f} std={r['null_std']:.3f} "
           f"max={r['null_max']:+.3f}   z={r['z']:+.2f}  beats-max={r['beats']}")
-    PASS = r["sign_ok"] and r["beats"]
+    single_ok = r["sign_ok"] and r["beats"]
     print("\n" + "=" * 78)
-    print(f"VERDICT: {'PASS' if PASS else 'FAIL'} (clean, held-out)")
+    print(f"SINGLE-TRAJECTORY held-out result: {'beats null' if single_ok else 'does NOT beat null'} "
+          f"(z={r['z']:+.2f}).")
+    print("THIS IS NOT A RESULT. It is one trajectory; held-out *splits* share the trajectory and")
+    print("cannot test trajectory-dependence. A clean single-trajectory pass here was committed once and")
+    print("then busted 0/3 on fresh seeds (seed-0 was the outlier). The gate is fresh seeds, not splits:")
+    print("    GATE -> run with --replicate ; only a green P1 there earns the word 'result'.")
     print("=" * 78)
-    return PASS
+    return single_ok
 
 
 # ===================== REPLICATION + DISSOCIATION TEST (fresh trajectories, pre-registered) =======
