@@ -234,7 +234,8 @@ token masks the tool name) — the residual probe is unaffected, but confirming 
 
 ## Result — Experiment 4 / 4b: searching for an exp-5 routing-task substrate (frozen)
 
-`probe_routing_properties.py` (4), `probe_coastal_obscurity.py` (4b). Once Slice 1 of the LoRA loop
+`probe_routing_properties.py` (4), `probe_coastal_obscurity.py` + `probe_coastal_obscurity_fine.py` (4b, the
+coarse then finer-grained obscurity sweeps — both AUC 1.00 every tier, decode drifts *earlier* not deeper). Once Slice 1 of the LoRA loop
 showed the env reward signal lives in the **tool-use decision**, exp 5 needed a routing task whose
 decision is genuinely *instance-computed* — and the gate for that is empirical (a property in the
 intersection: **decodable-downstream ∩ choice-tracks-it ∩ mis-calibrated/room-to-learn**), measured
@@ -445,10 +446,61 @@ scale)? The 12B datapoint says: bigger helped a little, not enough; the substrat
 *(Method note: the verify script's first run had a summary-line bug printing "CONFIRMED" while the per-row
 scaled gate correctly said SHALLOW — the row gate is authoritative; bug fixed.)*
 
+## Result — Experiment 6: the COMPOSITIONAL axis — survived the frozen gate, later DOWNGRADED
+
+*(`confirm_compositional_n60.py`, `probe_compositional_routing.py`.)* The knowledge-keyed axes were all
+mastered-or-shallow (the wall). Exp 6 switched to a **compositional** axis — difficulty = the *combination* of two
+held facts, not recall: "which of two cities is further **north** → route to its tool" (latitude comparison). On
+the **frozen** 4B model it was the first candidate to clear the joint gate:
+
+- **Far-gap pairs mastered** (wide latitude gap → ~100% correct routing); **close-gap pairs soft** — slot-averaged
+  real-model logits gave **room ≈ 69%** (later 62% on a tighter read), i.e. apparent headroom for RL to sharpen.
+- **Close-pair correct answer decodable above a shuffled-label control**, at a **downstream** layer (crossover
+  fraction **0.26**, next to the computed reference coastal 0.29, far from shallow refs).
+- Survived at n=16; **behavioural re-confirmation at n≥60** (far-mastered / close-soft / close-pair answer
+  represented above shuffled control). Read at the time as "compositional substrate **located + confirmed**."
+
+**Held-honest caveats flagged even then:** the **depth statistics wash out at n≥60** (crossover and centroid stop
+separating — a low-threshold crossover collapses toward L1), so "computed-not-lexical" rested on
+clears-control + the no-lexical-route argument, *not* a depth metric; and the decode CV may carry
+**city-repetition leakage** (cities recur across pairs), making its accuracy an upper bound.
+
+**Status: DOWNGRADED by the exp-5 slot-split (below).** Splitting the close-gap behaviour by slot showed the "room"
+was substantially a **`tool_y` slot bias averaging to ~0.5**, not a represented-but-soft *comparison*; and
+"decode clears control" is the **operands-vs-result confound** (a linear probe composes "norther" from the two
+represented latitudes even if the route never reads the result). So "confirmed computed-but-imperfect **frozen**
+substrate" does **not** survive; what holds is that the far/close structure is real (the model *can* compare on
+wide gaps). Full arc: [`docs/findings-routing-transient.md`](../docs/findings-routing-transient.md).
+
+## Result — Experiment 5: the LEARNING-TRANSIENT loop — a slot-symmetric *window*, not a captured transient
+
+*(`exp5_latitude_transient.py` — GRPO/MLX-LoRA on the Slice-1 verified path; city-disjoint train/eval; per-
+checkpoint tap.)* Trained the routing policy on close latitude pairs (reward = picked the norther city's tool;
+slot randomised **per sample** so "always tool_x" earns zero group-advantage), tapping the held-out-city eval
+every 5 steps. The overall-P(correct) curve looked like a transient: **0.52 → 0.32 → 1.00 (held ~15–35) → 0.68**,
+decode pinned at 1.00 throughout — read at the time as "the learning transient **captured**."
+
+**The slot-split gate busts the clean reading** (eval P split by which slot holds the norther city):
+
+| step | P(correct\|x-slot) | P(correct\|y-slot) | \|asym\| | reading |
+|---|---|---|---|---|
+| 0 (frozen) | 0.33 | 0.94 | 0.62 | a **`tool_y` slot bias**, not a soft comparison |
+| 5–10 | 0.01 | 1.00 | 0.99 | strong `tool_y` bias |
+| **15–35** | **1.00** | **1.00** | **0.00** | **slot-symmetric — genuine comparison** |
+| 40–50 | 1.00 | 0.00 | 1.00 | flipped to a `tool_x` bias |
+
+Three consequences: **(1)** the frozen baseline was a slot bias (this is what downgraded exp 6 — its "room" was
+slot-bias-averaged); **(2)** the "transient" is **oscillation between slot-bias attractors** (`tool_y` → comparison
+→ `tool_x`), not monotone sharpening; **(3)** one nugget survives — at **15–35 the choice is slot-symmetric at
+1.00** (picks the norther on *both* slots), which *cannot* be a slot shortcut, so RL can **transiently elicit** the
+genuine comparison without holding it. Whether that window's correctness is *causally read* or operand-reading is
+the question exp 5b then took up — and ultimately did **not** establish (see below; the causal claim was committed
+then withdrawn under fresh-seed replication).
+
 ## Result — Experiment 5b: the steering DECIDER — operands-vs-result, on the 15–35 window
 
-*(`exp5b_steering_decider.py`. Exp 6 → exp 5 → 5b live in [`docs/findings-routing-transient.md`](../docs/findings-routing-transient.md);
-this is the exact-numbers entry for the decider.)* The exp-5 slot-split left one question: at the RL-elicited
+*(`exp5b_steering_decider.py`; full arc in [`docs/findings-routing-transient.md`](../docs/findings-routing-transient.md).)*
+The exp-5 slot-split left one question: at the RL-elicited
 slot-symmetric window (step 15, P=1.00 on **both** slots — not a slot shortcut), is the route *causally*
 reading a comparison **result**, or only the represented **operands** (a linear probe composing "norther"
 from two latitudes the route never uses)? Steering test: add ±a vector to the decision-point residual and

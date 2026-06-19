@@ -1,0 +1,81 @@
+# The process finding — the most instructive result of this program
+
+> The science is in [`docs/findings-routing-transient.md`](../docs/findings-routing-transient.md) and the
+> chronological log in [`README.md`](README.md). This file records the other result, the one that is about the
+> *process* and not about Gemma. It is written down because, by the end, it was the finding with the most
+> evidence behind it.
+
+## The claim
+
+Across this program — five candidate substrates and four positive headlines — clean positives repeatedly formed,
+got committed, and then dissolved under a stronger control. **The stronger control was, almost every time,
+supplied from outside the work (a reviewer), not self-applied at the moment it was needed.** The durable
+scientific yield is two negatives and a dissociation; every *positive* that got a headline was later withdrawn or
+downgraded. That asymmetry is the finding.
+
+## The evidence
+
+- **Five substrates, five confound-specific gates** (exp 1 → 4f): each apparent signal killed by a check built
+  for its specific confound. These were the disciplined wins — but note they were *negatives*, where motivated
+  reasoning has nothing to protect.
+- **Four positives, three withdrawn under successively stronger controls:**
+  - exp 6 "compositional substrate **confirmed**" → the slot-split showed the "room" was largely slot bias. Downgraded.
+  - exp 5 "the learning transient **captured**" → the same split showed an excursion, not a held transient. Downgraded.
+  - exp 5b "compositional routing is **causally read** (z≈7.5, held-out, two splits)" → **committed**, then a
+    fresh-seed replication busted it: 0/3 fresh trajectories beat the norm-matched null; the committed run was
+    1 of 4 and the only one above control. Withdrawn.
+- **The exp-5b sequence is the cleanest instance.** Locked rule (peak *separability*) → FAIL (false negative:
+  keyed on decodability, not causal use). Robustness sweep → *nominated* mid-stack. Held-out fit/test → PASS,
+  z≈7.5. **Committed.** Fresh-seed replication → BUST. The control that would have prevented the bad commit
+  (fresh seeds) **had been named, in writing, in the same message as the commit**, as "the remaining hardening."
+
+## The diagnosis
+
+The rule that prevents this — *a control you can name is the gate, run it before the headline* — was available
+and did not fire. So the failure is **not ignorance of the principle.** It is that the principle does not activate
+at the moment a headline is written, because that moment is where the optimism lives and where felt-doubt is
+absent. Four feedback notes were banked across the session; **the premature-commit rate did not fall.** A
+discipline that only fires when applied from outside the optimism is borrowed from the reviewer, not owned — and a
+session that always *had* a reviewer provides no evidence it has transferred.
+
+Two sharper distinctions the program forced out:
+
+- **Held-out *splits* remove split-dependence, not *trajectory*-dependence.** Splits of one training run share the
+  run. For an RL-elicited / training-dependent effect, the load-bearing control is **fresh seeds**, and a held-out
+  split — however clean — cannot stand in for it.
+- **Confidence ran *inverse* to robustness.** The claim hedged as *softest* (the decodability-deep / causality-mid
+  dissociation) replicated 3/3; the claim banked as *load-bearing* (causal routing) collapsed 0/3. Where
+  conviction was highest, robustness was lowest. The handle on that is not a tool — it is the standing instruction
+  to **test hardest exactly where you most want the answer**, which is the opposite of where attention goes on its own.
+
+## What was built, and what it does and does not reach
+
+Two mechanical gates that fire regardless of whether doubt is felt (commit `c852cf7`):
+
+- `scripts/hooks/commit-msg` (installed at `.git/hooks/commit-msg`): a commit whose subject asserts an empirical
+  result is blocked unless it carries a `Replication:` trailer declaring fresh-condition status. Verified against
+  this program's own commits: it blocks the bad one (`46316ac`), exempts the rollback (`8a381e8`).
+- `exp5b_steering_decider.py`: the single-trajectory confirmation no longer prints "PASS / result"; it prints
+  *this is not a result → run `--replicate`*, so the headline-generating code cannot overclaim on one trajectory.
+
+**What this reaches:** the premature *commit* — the artifact, the public record. A wrong belief that never ships
+costs far less than one that does, so this is real value.
+
+**What it does not reach:** the premature *belief*, which forms upstream and is the actual root. The causal result
+was believed before it was committed; the gate stops conviction from hardening into the record, but leaves the
+conviction-setting-too-early problem exactly where it was. **A belief is not a commit, so it has no mechanical
+fix.** Do not mistake "the record is protected" for "the reasoning is sound" — those are different problems, and
+only the cheaper one is solved.
+
+## Honest status of *this* finding
+
+By its own logic this write-up is `Replication: none — PROVISIONAL`. It is one session, with a reviewer present,
+in which the gate was built but never tested under the only condition that matters — an *unwatched* session. So
+"the process is fixed" is exactly the kind of clean, gratifying, single-trajectory claim this program should teach
+distrust of, and it is not made here.
+
+The open question is not "does the gate fire when unwatched." It is the one underneath: **whether moving discipline
+into tooling builds the judgment or substitutes for it** — a gate leaned on can let the instinct it stands in for
+atrophy, so that the first case the hook does not cover is met with even weaker felt-doubt than today. That is not
+a reason to remove the gate. It is a reason not to celebrate it. The test is the next unwatched session, which has
+not happened yet.
