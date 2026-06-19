@@ -485,18 +485,40 @@ this). Decider does not run unless V1–V4 pass.
   | seed-11 | 19 | **+1.396** | +0.323 | **+7.88** | ✓ |
   | seed-29 | 19 | **+1.286** | +0.345 | **+7.44** | ✓ |
 
-**Verdict: PASS (held-out, split-independent).** The route is causally wired to the represented
-comparison-result direction at mid-stack — the decode is **causally read, not epiphenomenal operand-reading**.
-**Compositional routing exists (transiently) at 4B.**
+**Seed-0 verdict (held-out, two splits): PASS** — looked like "causally read, compositional routing exists
+(transiently) at 4B," and was committed as such. **It did not survive trajectory replication (below), and was
+committed before that replication ran.**
 
-**Boundaries.** (i) *Transient* — the policy oscillates back to a `tool_x` slot bias by step 40–50; it does
-not hold the comparison. (ii) *Operand-composition* — steering shows causal **use** of the mid-stack
-direction (beyond a norm-matched null); it can't prove that direction is irreducible (not itself a linear
-operand combination). (iii) *Same trajectory* — one model/task/seed-set; fit/test split + the second split
-remove split-dependence, fresh-seed/fresh-session is the remaining hardening. **(iv) Method:** the locked rule
-gave a confident **false negative** (it keyed on decodability, not causal use). The fix is the dangerous part —
-a sweep that finds "something that passes" is the false-positive engine in a guard's uniform, so what made the
-rescue legitimate is **not** the sweep (it only nominated mid-stack) but the **held-out fit/test confirmation**
-the rescue never touched. (v) *Softest claim* — "decodability peaks at output, causality at mid-stack" is one
-post-hoc observation on this run, **pending its own pre-registered replication**; the causal-use result does not
-rest on it.
+**Replication on fresh training seeds (`--replicate`, predictions pre-registered) — BUSTS the causal claim.**
+Re-ran the *identical* held-out pipeline on three fresh seeds (independent trajectories over the same held-out
+cities). All three reached the behavioural slot-symmetric window (P=1.00 both slots); none cleared the null:
+
+| trajectory | window | fit L\* | held-out E(v) | null max | z | beats |
+|---|---|---|---|---|---|---|
+| seed-0 (committed) | 15 | 19 | **+1.40 / +1.29** | ≈0.33 | **≈7.5** | ✓ |
+| seed-101 | 20 | 21 | +0.07 | 0.15 | +1.2 | ✗ |
+| seed-202 | 25 | 18 | +0.11 | 0.31 | +0.6 | ✗ |
+| seed-303 | 15 | 21 | +0.14 | 0.28 | +1.0 | ✗ |
+
+- **P1 (causal-use replication): FAIL, 0/3.** Seed-0 was 1 of 4 trajectories and the only one to beat a
+  norm-matched random direction. "z≈7.5 on two splits" was two *splits of one trajectory* — not
+  trajectory-independence. The effect is *sign-consistent and mid-stack on all 4* (always +, always L18–21) but
+  z≈1 on a typical trajectory: a weak tendency, **not** reliably above control.
+- **P2 (decodability-deep / causality-mid dissociation): PASS, 3/3** (sep_peak L29/L33/L30 deep; causal argmax
+  L21/L18/L21 mid; gap ≥8). The *soft* claim replicated while the *strong* one collapsed. (Caveat: on fresh
+  seeds the causal "peak" is the argmax of a non-significant curve — meaningful only in landing mid-stack 3/3.)
+
+**Verdict: the causal-routing claim is WITHDRAWN.** What is established is a robust *behavioural* slot-symmetric
+transient (4/4 trajectories reach it, via different paths) whose *mechanism* is **not** shown to be a
+causally-read result direction. This is the third positive in the program to dissolve under a stronger control
+(exp-6 substrate → slot bias; exp-5 transient → excursion; exp-5b causal → trajectory-outlier) — and it was
+**committed before its load-bearing replication ran**, which is the method-error, not a footnote.
+
+**Boundaries / lesson.** (i) *Transient* — oscillates back to a slot bias by step 40–50. (ii) A held-out fit/test
+split removes *split*-dependence but **not** *trajectory*-dependence; the load-bearing control for "an RL-elicited
+effect exists" is **fresh seeds**, and it must **gate the headline, not follow it**. (iii) The locked
+peak-separability rule's "false negative" is now moot for the headline — the *corrected* rule's PASS itself failed
+to replicate. (iv) *Method:* the robustness sweep only nominated mid-stack, and the single-trajectory held-out
+fit/test pass was *not* sufficient on its own — the trajectory replication is what settled it, and it ran too
+late. (v) *The irony, recorded:* the dissociation (P2) — the claim flagged as "softest, pending replication" —
+is the one that replicated (3/3); the causal-use claim, the one banked as load-bearing, is the one that fell.

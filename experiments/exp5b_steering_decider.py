@@ -239,17 +239,20 @@ def validate(model, tok, eval_pairs, shared, x_id, y_id, dxy):
 
 
 # ================================ shared: train to the slot-symmetric window =====================
-def train_to_window(model, tok, eval_pairs):
-    """Replicate exp5's loop EXACTLY (seeds + pre-loop gradient_check) and stop at the first slot-
-    symmetric checkpoint in [15,35] (|asym|<0.10, P>0.90). Returns that step, or None if absent."""
-    mx.random.seed(0)
+def train_to_window(model, tok, eval_pairs, *, seed=0):
+    """Replicate exp5's loop (pre-loop gradient_check) and stop at the first slot-symmetric checkpoint
+    in [15,35] (|asym|<0.10, P>0.90). Returns that step, or None if absent. `seed` varies the TRAINING
+    trajectory (LoRA init + sample/pair draws) while holding the city train/eval split fixed (rng 7),
+    so a fresh seed is an independent trajectory over the *same* held-out cities. seed=0 reproduces the
+    committed run exactly (mx seed 0, trng 1, srng2 2)."""
+    mx.random.seed(seed)
     attach_lora(model, num_layers=0)
     print("  (reproducing exp5: pre-loop gradient_check perturbs the LoRA before step 1)")
     gradient_check(model, tok)                              # exp5 does this; it takes an optimizer step
     opt = optim.AdamW(learning_rate=1e-5)
-    cities = list(LAT); srng = np.random.default_rng(7); srng.shuffle(cities)
+    cities = list(LAT); srng = np.random.default_rng(7); srng.shuffle(cities)   # FIXED city split
     train = close_pairs(cities[16:])
-    trng = np.random.default_rng(1); srng2 = np.random.default_rng(2)
+    trng = np.random.default_rng(1 + 1000 * seed); srng2 = np.random.default_rng(2 + 1000 * seed)
     G = 8
 
     def report(step):
@@ -289,55 +292,106 @@ def null_test(model, test_stim, dxy, L, v, *, n=60, seed0=2000):
 
 
 # ===================== CONFIRMATION: layer chosen on FIT, verdict on TEST (clean) =================
+def measure_at_window(model, tok, eval_pairs, shared, dxy, *, null_seed0=5000):
+    """At an already-trained adapter: select the layer on the FIT split by causal effect, render the
+    held-out verdict on the DISJOINT test split. Also returns the separability and causal-effect curves
+    over all layers (for the dissociation test). Selection never consults the test split."""
+    layers = list(range(len(_gemma_inner(model).layers)))
+    fit_pairs, test_pairs = split_pairs(eval_pairs)
+    fit_stim = stimuli(tok, fit_pairs, shared); test_stim = stimuli(tok, test_pairs, shared)
+    Xfit, labfit, _ = capture_all(model, fit_stim, dxy, layers)
+    sep = np.array([separability(Xfit[L], labfit) for L in layers])                     # decodability/layer
+    Efit = np.array([effect(model, fit_stim, dxy, L, diff_means(Xfit[L], labfit))[0]    # causal effect/layer
+                     for L in layers])
+    Lstar = int(np.argmax(Efit))                                                        # selected on FIT only
+    Et, vp, vm, null = null_test(model, test_stim, dxy, Lstar, diff_means(Xfit[Lstar], labfit),
+                                 n=60, seed0=null_seed0)
+    return dict(sep=sep, Efit=Efit, Lstar=Lstar, sep_peak=int(np.argmax(sep)),
+                E_test=Et, vp=vp, vm=vm, null_mean=float(null.mean()), null_std=float(null.std()),
+                null_max=float(null.max()), z=float((Et - null.mean()) / (null.std() + 1e-9)),
+                sign_ok=bool(vp > vm and Et > 0), beats=bool(Et > null.max()))
+
+
 def run_confirmation(model, tok, eval_pairs, shared, x_id, y_id, dxy):
-    """The corrected, held-out decider. The peak-SEPARABILITY rule (run_decider) picks a near-output
-    layer that is causally inert; the robustness sweep showed the causal effect lives mid-stack. This
-    removes the post-hoc layer choice: SELECT the layer by fit-split causal effect, render the VERDICT
-    (E vs norm-matched null) on a DISJOINT test split. Selection never sees test outcomes."""
-    nL = len(_gemma_inner(model).layers)
+    """The corrected, held-out decider (single trajectory, seed 0). SELECT the layer by fit-split causal
+    effect, render the VERDICT on a DISJOINT test split. Selection never sees test outcomes."""
     print("\n" + "=" * 78)
     print("CONFIRMATION (corrected rule): layer SELECTED on fit-split causal effect, VERDICT on test")
     print("=" * 78)
-    steer_step = train_to_window(model, tok, eval_pairs)
-    if steer_step is None:
+    if train_to_window(model, tok, eval_pairs) is None:
         return None
-    fit_pairs, test_pairs = split_pairs(eval_pairs)
-    layers = list(range(nL))
-    fit_stim = stimuli(tok, fit_pairs, shared)
-    test_stim = stimuli(tok, test_pairs, shared)
-    Xfit, labfit, _ = capture_all(model, fit_stim, dxy, layers)
-
-    # SELECT layer on FIT data only: argmax fit-split causal effect of the fit-derived direction
-    Efit = np.array([effect(model, fit_stim, dxy, L, diff_means(Xfit[L], labfit))[0] for L in layers])
-    Lstar = int(np.argmax(Efit))
+    r = measure_at_window(model, tok, eval_pairs, shared, dxy)
     print(f"\n  fit-split causal effect E_fit(v_L) by layer (selection; test never consulted):")
-    print("   " + " ".join(f"{e:+.2f}" for e in Efit))
-    print(f"  -> selected L*={Lstar} (fit-split peak causal effect E_fit={Efit[Lstar]:+.3f})")
-
-    vstar = diff_means(Xfit[Lstar], labfit)                 # fit-derived direction
-    Et, vp, vm, null = null_test(model, test_stim, dxy, Lstar, vstar, n=60, seed0=5000)
-    sign_ok = (vp > vm) and (Et > 0)
-    beats = bool(Et > null.max())
-    pct = float((null < Et).mean() * 100)
-    z = (Et - null.mean()) / (null.std() + 1e-9)
-    print(f"\n  VERDICT on held-out test stimuli, at fit-selected L*={Lstar}:")
-    print(f"  E(v) = {Et:+.3f}   (+arm m̄={vp:+.3f}, -arm m̄={vm:+.3f}; sign-consistent={sign_ok})")
-    print(f"  null (60 norm-matched random): mean={null.mean():+.3f} std={null.std():.3f} "
-          f"max={null.max():+.3f}")
-    print(f"  E(v) percentile={pct:.0f}%  z={z:+.2f}  beats-max={beats}")
-
+    print("   " + " ".join(f"{e:+.2f}" for e in r["Efit"]))
+    print(f"  -> selected L*={r['Lstar']} (fit-split peak causal effect E_fit={r['Efit'][r['Lstar']]:+.3f})")
+    print(f"\n  VERDICT on held-out test stimuli, at fit-selected L*={r['Lstar']}:")
+    print(f"  E(v) = {r['E_test']:+.3f}   (+arm m̄={r['vp']:+.3f}, -arm m̄={r['vm']:+.3f}; "
+          f"sign-consistent={r['sign_ok']})")
+    print(f"  null (60 norm-matched random): mean={r['null_mean']:+.3f} std={r['null_std']:.3f} "
+          f"max={r['null_max']:+.3f}   z={r['z']:+.2f}  beats-max={r['beats']}")
+    PASS = r["sign_ok"] and r["beats"]
     print("\n" + "=" * 78)
-    PASS = sign_ok and beats
-    if PASS:
-        print("VERDICT: PASS (clean, held-out) -- fit-selected layer's decode direction beats the")
-        print("  norm-matched random null on disjoint test stimuli, sign-consistent.")
-        print("  => COMPOSITIONAL ROUTING EXISTS (transiently) at 4B: the route is causally wired to")
-        print(f"     the represented comparison-result direction at mid-stack (L*={Lstar}).")
-    else:
-        print(f"VERDICT: FAIL (clean, held-out) -- the mid-stack effect did NOT survive the fit/test")
-        print("  split. The post-hoc sweep was a selection artifact; operand-reading stands.")
+    print(f"VERDICT: {'PASS' if PASS else 'FAIL'} (clean, held-out)")
     print("=" * 78)
     return PASS
+
+
+# ===================== REPLICATION + DISSOCIATION TEST (fresh trajectories, pre-registered) =======
+def replicate(tok, eval_pairs, shared, x_id, y_id, *, seeds=(101, 202, 303)):
+    """The hardening I owe the record: re-run the held-out causal-use confirmation on FRESH TRAINING
+    seeds (independent trajectories over the same held-out cities), and test the soft dissociation
+    claim on those fresh runs. Predictions are PRE-REGISTERED below, before any number is read; each
+    seed reloads a fresh model so the trajectory is genuinely independent."""
+    print("\n" + "=" * 78)
+    print("REPLICATION + DISSOCIATION TEST — fresh training seeds, predictions locked BEFORE the numbers")
+    print("=" * 78)
+    print("PRE-REGISTERED (derived from the seed-0 result = the hypothesis; tested here on NEW seeds):")
+    print("  P1 (causal-use, the strong claim): every seed that reaches a slot-symmetric window in")
+    print("      [15,35] gives, at its FIT-selected layer, a held-out E(v) that is sign-consistent AND")
+    print("      beats its norm-matched null (beats-max). PASS iff it holds on EVERY window-reaching seed.")
+    print("  P2 (dissociation, the soft claim): on each such seed, separability peaks DEEP (sep_peak")
+    print("      layer >= 23 of 34) while causal effect peaks MID-STACK (L* in [14,22]), separated by")
+    print("      >= 5 layers. PASS iff it holds on every window-reaching seed; else stays 'observation'.")
+    print("-" * 78)
+
+    rows = []
+    for s in seeds:
+        print(f"\n--- seed {s} (fresh trajectory) ---")
+        model, tok2 = load_gemma()
+        dxy = dxy_vec(model, x_id, y_id)
+        step = train_to_window(model, tok2, eval_pairs, seed=s)
+        if step is None:
+            rows.append((s, None, None)); continue
+        r = measure_at_window(model, tok2, eval_pairs, shared, dxy, null_seed0=5000 + s)
+        rows.append((s, step, r))
+        p2 = (r["sep_peak"] >= 23) and (14 <= r["Lstar"] <= 22) and (r["sep_peak"] - r["Lstar"] >= 5)
+        print(f"  window@{step}  sep_peak=L{r['sep_peak']}  causal L*=L{r['Lstar']}  "
+              f"E(v)={r['E_test']:+.3f}  null_max={r['null_max']:+.3f}  z={r['z']:+.2f}  "
+              f"sign={r['sign_ok']} beats={r['beats']}  | P1={'✓' if (r['sign_ok'] and r['beats']) else '✗'} "
+              f"P2={'✓' if p2 else '✗'}")
+
+    reached = [(s, st, r) for (s, st, r) in rows if r is not None]
+    print("\n" + "=" * 78)
+    print(f"SEEDS: {len(rows)} run, {len(reached)} reached a slot-symmetric window, "
+          f"{len(rows) - len(reached)} did not (precondition unmet — reported, not hidden).")
+    if not reached:
+        print("No seed reached the window — replication INCONCLUSIVE (the window itself is seed-fragile).")
+        print("=" * 78); return
+    p1_all = all(r["sign_ok"] and r["beats"] for _, _, r in reached)
+    p2_all = all((r["sep_peak"] >= 23 and 14 <= r["Lstar"] <= 22 and r["sep_peak"] - r["Lstar"] >= 5)
+                 for _, _, r in reached)
+    print(f"P1 (causal-use replication): {'PASS' if p1_all else 'FAIL'} "
+          f"— held-out E(v) beats null + sign-consistent on {sum(r['sign_ok'] and r['beats'] for _,_,r in reached)}"
+          f"/{len(reached)} window-reaching seeds.")
+    if p1_all:
+        print("   => the causal-use result is TRAJECTORY-INDEPENDENT (not an artifact of the seed-0 run).")
+    print(f"P2 (decodability-deep / causality-mid dissociation): {'PASS' if p2_all else 'FAIL'} "
+          f"on {sum((r['sep_peak']>=23 and 14<=r['Lstar']<=22 and r['sep_peak']-r['Lstar']>=5) for _,_,r in reached)}"
+          f"/{len(reached)} seeds.")
+    print("   => " + ("dissociation CONFIRMED across fresh seeds — promotable from observation to finding."
+                      if p2_all else
+                      "dissociation does NOT replicate cleanly — it stays a single-run OBSERVATION (correct call)."))
+    print("=" * 78)
 
 
 # ================================ THE DECIDER (window adapter) ====================================
@@ -352,19 +406,6 @@ def run_decider(model, tok, eval_pairs, shared, x_id, y_id, dxy, *, window_step=
 
     # --- fit/test split of eval pairs; v fit on fit-split, E measured on test-split ----------------
     fit_pairs, test_pairs = split_pairs(eval_pairs)
-    layers = list(range(nL))
-    fit_stim = stimuli(tok, fit_pairs, shared)
-    test_stim = stimuli(tok, test_pairs, shared)
-
-    # --- pre-chosen layer L: peak fit-split separability, earliest on ties -------------------------
-    Xfit, labfit, _ = capture_all(model, fit_stim, dxy, layers)
-    seps = np.array([separability(Xfit[L], labfit) for L in layers])
-    L = int(np.argmax(seps))
-    print(f"\n  fit-split separability by layer (peak picks L): max={seps.max():.2f} @ L{L}")
-    print("   " + " ".join(f"{s:.1f}" for s in seps))
-    erng = np.random.default_rng(11); idx = erng.permutation(len(eval_pairs))
-    fit_pairs = [eval_pairs[i] for i in idx[: len(idx) // 2]]
-    test_pairs = [eval_pairs[i] for i in idx[len(idx) // 2:]]
     layers = list(range(nL))
     fit_stim = stimuli(tok, fit_pairs, shared)
     test_stim = stimuli(tok, test_pairs, shared)
@@ -452,6 +493,7 @@ def run_decider(model, tok, eval_pairs, shared, x_id, y_id, dxy, *, window_step=
 def main():
     run = "--run-decider" in sys.argv
     confirm = "--confirm" in sys.argv
+    rep = "--replicate" in sys.argv
     print("Loading google/gemma-3-4b-it via MLX …")
     model, tok = load_gemma()
     shared, x_id, y_id = name_tokens(tok)
@@ -469,13 +511,16 @@ def main():
     if not ok:
         print("\nValidation failed -> NOT running the decider. Fix the injection forward first.")
         sys.exit(1)
-    if not run and not confirm:
-        print("\nValidation PASSED. Re-run with --run-decider (locked rule) or --confirm (held-out).")
+    if not run and not confirm and not rep:
+        print("\nValidation PASSED. Re-run with --run-decider (locked rule), --confirm (held-out),"
+              " or --replicate (fresh-seed hardening + dissociation test).")
         return
     if run:
         run_decider(model, tok, eval_pairs, shared, x_id, y_id, dxy)
     if confirm:
         run_confirmation(model, tok, eval_pairs, shared, x_id, y_id, dxy)
+    if rep:
+        replicate(tok, eval_pairs, shared, x_id, y_id)
 
 
 if __name__ == "__main__":
