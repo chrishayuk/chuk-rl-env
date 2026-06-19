@@ -24,8 +24,17 @@ averages to ~0.5** — so the "room" was substantially slot-bias-averaged, not a
 "norther" from the represented latitudes even if the model never does). What *survives*: knowledge-keyed
 routing is mastered-or-shallow with no learnable middle (the five negatives), and the far/close structure
 is real (the model *can* compare on wide gaps). What does **not** survive: "compositional routing is a
-confirmed computed-but-imperfect substrate." The genuine compositional signal is narrower and lives in
-exp 5 — a *transient* RL-elicited slot-symmetric comparison, not a stable frozen-model property.
+confirmed computed-but-imperfect *frozen* substrate." The genuine compositional signal is narrower and lives in
+exp 5 — a *transient* RL-elicited slot-symmetric comparison, not a stable frozen-model property. **The exp-5b
+steering decider then resolved whether that transient is real: it is.** Steering the decision-point residual
+along the decode (result) direction at mid-stack (L17–19) causally moves the route, decisively beyond a
+norm-matched random direction (held-out, two splits, z≈7.5) — so the route *causally reads* the represented
+comparison result; the transient is not epiphenomenal operand-reading. **Compositional routing exists
+(transiently) at 4B.** (The pre-registered layer rule, peak *decodability*, gave a false negative at the
+near-output layer; a robustness sweep *nominated* mid-stack and the **held-out fit/test confirmation** — not the
+sweep — is what made that rescue legitimate. The apparent "decodability peaks at the output, causality at
+mid-stack" split is a single post-hoc observation on this run, **pending its own pre-registered replication**, not
+an established property; the causal-use result above does not rest on it.)
 
 *Held honest (the discipline, applied to our own positive):* the **depth/downstream** characterization is
 **not** separately established — both depth statistics (crossover, centroid) wash out at n≥60 (the deep
@@ -56,14 +65,61 @@ on top (the operands-vs-result confound, realised). The "located + confirmed sub
 monotone sharpening. (3) **One real nugget survives:** at steps 15–35 the choice is **slot-symmetric at 1.00**
 (picks the norther on *both* slots) — that *cannot* be a slot shortcut, so **RL can transiently elicit the
 genuine comparison** — it just doesn't stabilise there. Gap-stratification is inconclusive (every state
-saturates at 1.00 or pins at 0.50; nothing intermediate to test the gap-bite). **Still open:** the steering
-test (does the decode direction *causally* move the choice logits?) — the operands-vs-result question, now
-on the 15–35 window specifically.
+saturates at 1.00 or pins at 0.50; nothing intermediate to test the gap-bite). The one thing this leaves
+open is the **operands-vs-result** question: the slot-symmetric correctness is real, but is the route
+*causally* reading a comparison *result*, or only the represented *operands* (the decode composing "norther"
+from two latitudes the route never uses)? That is the steering decider, below.
 
-So the honest state: **not a clean transient, and the substrate claim is weaker than first banked.** What
-holds: a slot-bias-dominated policy that RL can *transiently* push into a genuine slot-symmetric comparison
-(15–35) without holding it. The clean-number-into-the-headline mistake here — shipping "captured / generalised
-/ complete" before the slot-split — is logged as the method's own failure, caught one step too late.
+**Exp 5b (THE DECIDER): the steering test resolves operands-vs-result — POSITIVE, after the locked rule gave
+a false negative.** Built a residual-injection forward (the dual of the capture path) and **validated it
+before any verdict**: V1 it reproduces `model()`'s logits exactly at zero injection (|Δ|=0), V2 a known
+unembed direction moves the route monotonically, V3 a push at the decision position propagates to the
+readout, V4 random norm-matched directions give a zero-centred effect. Then, at the RL-elicited
+slot-symmetric window (step 15, P=1.00 on **both** slots), steered the decision-point residual along the
+close-pair decode ("result favours the x-slot") direction and read the route margin `m = logit(x)−logit(y)`
+against the **load-bearing control: a norm-matched random direction** (bare logit movement counts for
+nothing).
+
+- **Pre-registered rule (layer = peak linear separability → L32): FAIL.** `E(v) = −0.014`, 20th percentile of
+  the random null, not sign-consistent. At the layer where the result is *most decodable* (separability 90),
+  steering it is causally inert.
+- **Robustness sweep (run because L32 has no propagation room to the readout) — it NOMINATES a candidate, it
+  does not validate one.** Causal effect ≈0 at 31 of 34 layers but **+1.3 to +1.4 at L17/L18/L19** (correct
+  sign). On its own this is just "sweep until something moves" — the false-positive engine in a guard's
+  uniform: with a result in hand (the nugget promoted) and the locked rule denying it, a sweep *will* nominate
+  something. So this bullet earns **nothing** until the next one; it only points where to look.
+- **Clean held-out confirmation (the load-bearing step): layer SELECTED on a fit split by causal effect,
+  VERDICT on a DISJOINT test split — selection never sees the test. PASS, split-independent.** Fit-blind
+  selection lands on **L\*=19** on *both* splits tried; held-out `E(v) = +1.40` (seed-11) and `+1.29` (seed-29)
+  vs null max ≈+0.33, **z = +7.9 / +7.4**, 100th percentile, sign-consistent. *This* — not the sweep — is what
+  makes the post-hoc layer choice legitimate: the rescued candidate survived data the rescue never touched.
+
+**Verdict: the decode is causally READ, not epiphenomenal operand-reading.** At the transient slot-symmetric
+window the route is causally wired to the represented comparison-result direction at mid-stack. **Compositional
+routing exists (transiently) at 4B** — the surviving nugget is *promoted*, not downgraded. (`exp5b_steering_decider.py`.)
+
+*Boundaries, held honest:* **(i) transient** — the effect is at the RL-elicited window (steps ~10–15); the
+policy oscillates back to a `tool_x` slot bias by 40–50, so it does not *hold* the comparison. **(ii)
+operand-composition** — steering proves the route causally *reads* the mid-stack direction (beyond a
+norm-matched null); it cannot exclude that *that direction is itself a linear composition of the two
+represented latitudes*. The substantive, tested claim is **causal use** (not epiphenomenal), not irreducibility.
+**(iii) same trajectory** — one model (4B), one task, fixed seeds; the fit/test split + the second-split
+replication remove split-dependence, but a fresh-seed / fresh-session replication is the remaining hardening.
+**(iv) the locked rule gave a confident false negative** — *a pre-registered control is only as good as the
+variable it keys on* (here it keyed on decodability, not causal use). But the fix is the dangerous part: a sweep
+that finds "something that passes" is the false-positive engine in a guard's uniform, so what made the rescue
+legitimate is **not** the sweep (which only nominated mid-stack) but the **held-out fit/test confirmation** the
+rescue never touched. **(v) "decodability peaks at the output, causality at mid-stack"** is the softest claim
+here — a single post-hoc observation on one trajectory, **pending its own pre-registered replication**, not an
+established property; the causal-use result does not rest on it.
+
+So the corrected honest state: **not a *stable* transient, but a real, causally-read one.** RL transiently
+pushes a slot-bias-dominated policy into a genuine slot-symmetric comparison (15–35) that the *route causally
+uses* (mid-stack, beyond the norm-matched control) but does not stabilise. The earlier
+clean-number-into-the-headline mistake (shipping "captured / generalised / complete" before the slot-split) and
+this one (the locked layer rule's false negative — *nominated* for rescue by the robustness sweep, but only a
+finding because the rescued candidate then survived a held-out fit/test split it never touched) are *both* logged
+with the discipline attached. The sweep alone would have been fishing; the held-out test is what made it a result.
 
 This document is the synthesis. The chronological results and exact numbers live in
 [`experiments/README.md`](../experiments/README.md); each experiment is a commit.
@@ -228,6 +284,11 @@ knowledge axes lacked, behaviorally confirmed at n≥60. So the path is:
    decisive operands-vs-result test, flagged at exp 6 and skipped. (Two failure modes the run *did* fix: the
    A/B gradient check was init-fragile → single-completion; GRPO took a position-bias shortcut with per-step
    slots and collapsed on low-variance groups → per-sample slot randomization + advantage/grad clipping.)
+   **(a) and (c) are now done — see exp 5b (the steering decider) in the capstone note above.** The
+   slot-split (a) busted the clean transient down to a slot-symmetric *window*; the steering test (c) then
+   showed that window's correctness is **causally read** (route steered by the result direction at mid-stack,
+   beyond a norm-matched null, held-out, z≈7.5) — *not* operand-reading. So the loop's nugget is real and
+   causal, though transient.
 3. **Scaling (`gemma-3-27b-it`, ~54G) is now optional and secondary** — a separate question (does the
    knowledge wall relax with size), not the path to a substrate. If ever run, the faithful test
    re-measures the coastal/drive_left references **at 27B and at n ≥ 60** (re-ranking two references at

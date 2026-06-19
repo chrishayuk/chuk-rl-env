@@ -444,3 +444,59 @@ right direction, still under the 0.22 bar. **Open question, not a finding:** doe
 scale)? The 12B datapoint says: bigger helped a little, not enough; the substrate is still not located.
 *(Method note: the verify script's first run had a summary-line bug printing "CONFIRMED" while the per-row
 scaled gate correctly said SHALLOW — the row gate is authoritative; bug fixed.)*
+
+## Result — Experiment 5b: the steering DECIDER — operands-vs-result, on the 15–35 window
+
+*(`exp5b_steering_decider.py`. Exp 6 → exp 5 → 5b live in [`docs/findings-routing-transient.md`](../docs/findings-routing-transient.md);
+this is the exact-numbers entry for the decider.)* The exp-5 slot-split left one question: at the RL-elicited
+slot-symmetric window (step 15, P=1.00 on **both** slots — not a slot shortcut), is the route *causally*
+reading a comparison **result**, or only the represented **operands** (a linear probe composing "norther"
+from two latitudes the route never uses)? Steering test: add ±a vector to the decision-point residual and
+read `m = logit("x") − logit("y")` (== `name_lp(tool_x) − name_lp(tool_y)`, since tool_x/tool_y differ only in
+the last token), with the **load-bearing control = a norm-matched random direction**.
+
+**Harness, validated before any verdict (hard gate).** Built a residual-injection forward — the dual of
+`residual_capture`, faithful to mlx_lm Gemma3 (`mask="causal"`, final norm, tied head). Gates: **V1** zero
+injection reproduces `model()`'s route margin exactly (|Δ|=0); **V2** a known unembed direction moves `m`
+monotonically (6.0→456→716→904); **V3** a push at the decision position propagates to the readout (Δ=0.196);
+**V4** random norm-matched dirs give a zero-centred effect (mean −0.04, std 0.29). The margin is read in
+**float32** — bf16 quantizes it to ~0.1 and hides the effect (the first V2/V3 run false-failed on exactly
+this). Decider does not run unless V1–V4 pass.
+
+**The window reproduced** (exp-5 seeds + the pre-loop `gradient_check` perturbation): step 0 `tool_y` bias
+(P|x 0.28 / P|y 0.96, |asym| 0.68) → slot-symmetric 1.00/1.00 by step 10–15. Steered the **step-15** adapter
+(first slot-symmetric checkpoint in [15,35], pre-registered).
+
+- **Pre-registered rule — layer = peak fit-split separability → L32 — FAIL.** `E(v) = −0.014`, 20th
+  percentile of the null, not sign-consistent. Separability there is 90.5 (maximally *decodable*) yet
+  steering it is causally **inert**.
+- **Robustness sweep (run because L32 has ~no propagation room) — it NOMINATES, it does not validate.**
+  `E(v_L)` ≈ 0 at 31 of 34 layers but **+1.31 / +1.27 / +1.40 at L17 / L18 / L19**, correct sign. (A *post-hoc*
+  null-test of those three — layers picked off the test-split sweep — clears at 100th pct, but selection-on-test
+  is exactly the fishing this can't escape on its own.) On its own this is "sweep until something moves" — the
+  false-positive engine in a guard's uniform; with the nugget in hand and the locked rule denying it, a sweep
+  *will* nominate something. It earns nothing until the next bullet — it only points where to look.
+- **Clean confirmation (the load-bearing step) — layer SELECTED on a fit split by causal effect, VERDICT on a
+  DISJOINT test split.** Selection (test never consulted) lands on **L\*=19 on both splits tried**; held-out
+  verdict:
+
+  | split | fit-selected L\* | held-out E(v) | null max | z | sign-consistent |
+  |---|---|---|---|---|---|
+  | seed-11 | 19 | **+1.396** | +0.323 | **+7.88** | ✓ |
+  | seed-29 | 19 | **+1.286** | +0.345 | **+7.44** | ✓ |
+
+**Verdict: PASS (held-out, split-independent).** The route is causally wired to the represented
+comparison-result direction at mid-stack — the decode is **causally read, not epiphenomenal operand-reading**.
+**Compositional routing exists (transiently) at 4B.**
+
+**Boundaries.** (i) *Transient* — the policy oscillates back to a `tool_x` slot bias by step 40–50; it does
+not hold the comparison. (ii) *Operand-composition* — steering shows causal **use** of the mid-stack
+direction (beyond a norm-matched null); it can't prove that direction is irreducible (not itself a linear
+operand combination). (iii) *Same trajectory* — one model/task/seed-set; fit/test split + the second split
+remove split-dependence, fresh-seed/fresh-session is the remaining hardening. **(iv) Method:** the locked rule
+gave a confident **false negative** (it keyed on decodability, not causal use). The fix is the dangerous part —
+a sweep that finds "something that passes" is the false-positive engine in a guard's uniform, so what made the
+rescue legitimate is **not** the sweep (it only nominated mid-stack) but the **held-out fit/test confirmation**
+the rescue never touched. (v) *Softest claim* — "decodability peaks at output, causality at mid-stack" is one
+post-hoc observation on this run, **pending its own pre-registered replication**; the causal-use result does not
+rest on it.
