@@ -94,12 +94,16 @@ The terminal cosine is between *mean residual directions* — blind to a shared 
 offline audits on the persisted residuals: **(a)** the participation ratio of the N=10 residual directions is 5.4/10
 raw (so the cosine missed shared structure), but the residual is **magnitude-dominated** (top-PC 91% var, corr 0.87
 with stimulus norm; the diff-means DV aligns cos≈1.0 with that scale axis); **de-confounded** (unit-norm per stimulus)
-PR rises to **7.6/10** — mostly path-specific, the raw shared subspace was largely the scaling nuisance, a *modest*
-non-magnitude shared component remaining. **(b)** Path-dependence **survives** de-confounding (cross-traj cosine stays
-~0 with magnitude removed) — it is **not** a scale artifact. So the corrected terminal answer: **path-dependence
-robust; no single shared result direction; de-confounded the result representation is mostly path-specific (PR ~7.6/10)
-with a modest shared subspace — leans negative but is NOT settled**, and the raw 5e metric was magnitude-confounded.
-A real substrate verdict needs a de-confounded DV + a subspace null — a further experiment.
+PR rises to **7.6/10** (LOO-stable, [0.74, 0.82]) — mostly path-specific, the raw shared subspace was largely the
+scaling nuisance. The **proper subspace instrument** (principal angles between per-trajectory *contrast* subspaces, where
+the same two cities swap slots so operands largely cancel) finds them **near-orthogonal** (mean cos² ≤ 0.03, a few× a
+random null) — mostly path-specific at the *subspace* level too. **(b)** Path-dependence **survives** de-confounding
+(cross-traj cosine stays ~0 with magnitude removed) — it is **not** a scale artifact. So the corrected terminal answer:
+**path-dependence robust; no single shared result direction; de-confounded the result representation is mostly
+path-specific at both the direction (PR ~7.6/10) and subspace (principal angles ~orthogonal) level — leans STRONGLY
+negative on the right instrument, but a weak above-null component + one split + one model keep it OPEN, not settled**,
+and the raw 5e metric was magnitude-confounded. A claimed substrate *verdict* needs a fresh split + a base-model
+control for the weak residual component — a further experiment.
 
 **Terminal state of the program (honest):** *knowledge-keyed* routing has no learnable middle (the wall);
 *compositional* routing yields a behavioural transient whose representational correlate is **robustly path-dependent at

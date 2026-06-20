@@ -757,17 +757,26 @@ offline audits on the persisted residuals (no re-training):
 - **Subspace (participation ratio of the N=10 residual directions).** Raw PR = **5.4/10** (L30) — *not* full-rank, so
   the cosine missed shared structure. But the within-trajectory residual is **magnitude-dominated** (top-PC = 91% var,
   corr 0.87 with stimulus norm; the diff-means DV aligns cos≈1.0 with that scale axis) — a scaling nuisance. **De-confounded**
-  (unit-norm each per-stimulus residual to remove magnitude), PR rises to **7.6/10** — *mostly* path-specific, the raw
-  "shared subspace" was largely the nuisance, with only a **modest** non-magnitude shared component remaining.
+  (unit-norm each per-stimulus residual), PR rises to **7.6/10** — mostly path-specific; the raw "shared subspace" was
+  largely the nuisance. **Stable: leave-one-trajectory-out PR/N stays in [0.74, 0.82]** — not a one-trajectory artifact.
+- **The proper subspace instrument (principal angles between per-trajectory CONTRAST subspaces) — what concern #1
+  actually called for.** The per-pair contrast swaps the *same two cities* between slots, so city identity cancels and
+  the operand confound is weak (operands would push toward *alignment*); the subspaces come back **near-orthogonal**
+  (mean cos² ≤ 0.03 at L30, only a few× a random null ≈0.001). So the trajectories are mostly path-specific at the
+  **subspace** level too, not just the mean direction — a stronger negative than the cosine, on the right tool, with at
+  most a weak above-null component that could itself be residual nuisance.
 - **Path-dependence SURVIVES de-confounding** — cross-trajectory cosine stays ~0 with magnitude removed (L30 0.035→0.053,
   L19 0.13→0.18). So **path-dependence is real, not a scale artifact** (the one claim that stands unqualified).
 
 So the corrected terminal reading: **path-dependence robust; no single shared result direction; de-confounded the
-directions are mostly path-specific (PR ~7.6/10) with a modest shared subspace — leans negative but NOT settled, and
-the raw metric was magnitude-confounded.** Earning a real substrate verdict needs a de-confounded DV (magnitude
-regressed out) + a subspace measure with a proper null — a further experiment. **Process note:** unlike 5d (whose
-downgrade a *pre-planned* control caught), this substrate over-claim slipped every scheduled control and needed the
-**reviewer** — none of the controls asked "does the metric license the headline." The transfer question stays open.
+result representation is mostly path-specific at both the direction (PR ~7.6/10, LOO-stable) and the subspace
+(principal angles ~orthogonal) level — leans STRONGLY negative on the right instrument, but a weak above-null
+component + one split + one model keep it OPEN, not settled.** A claimed substrate *verdict* still needs a fresh split
+and a base-model control for the weak residual component — a further experiment. **Process note (the real finding):**
+unlike 5d (downgraded by a *pre-planned* control), this substrate over-claim slipped **every** scheduled control —
+they all ran *inside the cosine's frame* — and needed the **reviewer**. That is structural: you cannot schedule a
+control for a measurement gap you have not noticed, so metric validity must be argued adversarially at design time,
+not delegated to the control suite. See [`process-finding.md`](process-finding.md).
 
 The compositional-result-substrate hypothesis **leans** negative (path-specific, no shared axis) but is **not settled**;
 path-dependence is the robust, thrice-replicated, de-confounding-surviving finding.

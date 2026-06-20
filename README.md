@@ -167,11 +167,13 @@ substantially a **slot-bias signature**. **Exp 5e (the terminal run — a third 
 DOWNGRADED** — it did *not* robustly replicate (split-31 p=0.058, NS). **A reviewer-caught correction (audit
 `experiments/decompose_subspace.py`) then withdrew the stronger terminal claim:** the cosine is blind to a shared
 *subspace*, and the residual is magnitude-confounded (DV aligns cos≈1.0 with the per-stimulus scale axis); **de-confounded**,
-the result directions are *mostly* path-specific (participation ratio ~7.6/10) with a modest shared component —
-**path-dependence survives de-confounding (real, not scale), but "no sharpenable shared substrate, settled" is
-withdrawn; the substrate question is left OPEN.** **Robust terminal state:** compositional routing is a behavioural
+the result directions are *mostly* path-specific (participation ratio ~7.6/10, leave-one-out stable) and the proper
+subspace instrument (principal angles between contrast subspaces) finds them **near-orthogonal** — path-specific at the
+subspace level too. **Path-dependence survives de-confounding (real, not scale); "no sharpenable shared substrate,
+settled" is withdrawn — the evidence leans STRONGLY negative on the right instrument, but a weak above-null component +
+one split/model keep the substrate question OPEN.** **Robust terminal state:** compositional routing is a behavioural
 transient with a **robustly path-dependent** representational correlate and **no single shared computed-result axis** —
-mostly per-trajectory representations; the *substrate* question is open, not settled.
+mostly per-trajectory representations; the *substrate* question is open (leaning negative), not settled.
 
 ## Working discipline
 

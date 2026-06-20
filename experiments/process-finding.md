@@ -106,12 +106,30 @@ The point is **where the catch came from**: 5d's downgrade was self-inflicted by
 5e's scheduled controls asked "does the metric license the headline,"** so the substrate over-claim slipped all of them
 and needed the **reviewer**. The two failures are different species — 5d was *replication* (a control catches it if you
 schedule one), 5e was *construct validity* (the statistic doesn't measure what the headline says, which no replication
-of the same statistic can catch). The scheduled-control machinery is necessary but it is **blind to its own
-metric being wrong**, and that blindness was again covered from outside the optimism. So the corrected honest tally:
-**one robust positive (5c, thrice-replicated, survives de-confounding), one downgraded overclaim (5d, self-caught),
-and one over-reached terminal claim (5e substrate, reviewer-caught, withdrawn to "leans negative, open").** The
-diagnosis is *not* solved: the system catches the failure modes it was built to catch and remains exposed on the ones
-it wasn't — here, that the load-bearing number can be the wrong number.
+of the same statistic can catch).
+
+**State it at the right altitude, because it is structural, not a gap in this control suite.** A scheduled control
+tests a hypothesis you *already had* ("does this replicate on a fresh split?"). Construct validity asks whether the
+*operationalization matches the construct* — and **you cannot schedule a control for a gap you have not noticed,
+because noticing the gap is the work.** Pre-registration buys protection against post-hoc flexibility at a price: it
+locks in the measurement choices *before* they have been stress-tested. The load-bearing sentence: **the more
+disciplined the pre-registration, the more it can launder a bad metric into a clean-looking result, because every
+downstream control inherits the metric's frame.** 5e is what that price looks like when it bites — the fit/test
+split, the floor guard, the projection-robustness unit test were all rigorous, and all of them ran *inside* the
+cosine's frame, so all of them passed while the cosine was answering the wrong question. The corrective is therefore
+**not** "add a metric-validity control to the schedule" (the next bad metric is outside that schedule too); it is that
+**metric validity has to be argued at design time, adversarially — 'what would make this number look like the claim
+while the claim is false?' — and it cannot be delegated to the control suite.** This is why the transfer question
+stays open in a specific, structural way: the machinery catches the failure modes it was built to catch and is, by
+construction, blind to its own frame being wrong. The corrected honest tally: **one robust positive (5c,
+thrice-replicated, survives de-confounding), one downgraded overclaim (5d, self-caught), and one over-reached terminal
+claim (5e substrate, reviewer-caught, withdrawn to "leans strongly negative on the right instrument, but open").**
+
+*(A smaller, related failure mode worth naming: recurrence-by-summarization. The arc pulls toward a clean closing
+sentence — "compositional routing has no shared substrate, settled" — and that pull is what produced the 5e
+over-claim in the first place. The record is honest now, but the next paraphrase, by whoever, will feel the same
+compression toward "settled." The substrate claim is the one to keep at "open" against that pressure; "open" is the
+accurate state and it is the less satisfying one to write, which is exactly why it erodes.)*
 
 It is **not** evidence the diagnosis is solved. The diagnosis was that the discipline activates when supplied from
 *outside* the optimism, and a session that always has a reviewer provides no evidence of transfer. exp-5c was
