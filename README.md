@@ -170,10 +170,12 @@ DOWNGRADED** — it did *not* robustly replicate (split-31 p=0.058, NS). **A rev
 the result directions are *mostly* path-specific (participation ratio ~7.6/10, leave-one-out stable) and the proper
 subspace instrument (principal angles between contrast subspaces) finds them **near-orthogonal** — path-specific at the
 subspace level too. **Path-dependence survives de-confounding (real, not scale); "no sharpenable shared substrate,
-settled" is withdrawn — the evidence leans STRONGLY negative on the right instrument, but a weak above-null component +
-one split/model keep the substrate question OPEN.** **Robust terminal state:** compositional routing is a behavioural
-transient with a **robustly path-dependent** representational correlate and **no single shared computed-result axis** —
-mostly per-trajectory representations; the *substrate* question is open (leaning negative), not settled.
+settled" is withdrawn — the evidence leans negative, but scored against a random null whose *strength* is pending a
+base-model baseline, with a weak above-null component (possibly a position×operand confound) on one split/model — so
+the substrate question is OPEN.** The purpose-built verdict is specced in [`experiments/exp5f_spec.md`](experiments/exp5f_spec.md).
+**Robust terminal state:** compositional routing is a behavioural transient with a **robustly path-dependent**
+representational correlate and **no single shared computed-result axis** — mostly per-trajectory representations; the
+*substrate* question is open (leaning negative), not settled.
 
 ## Working discipline
 

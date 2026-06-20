@@ -764,15 +764,24 @@ offline audits on the persisted residuals (no re-training):
   the operand confound is weak (operands would push toward *alignment*); the subspaces come back **near-orthogonal**
   (mean cos² ≤ 0.03 at L30, only a few× a random null ≈0.001). So the trajectories are mostly path-specific at the
   **subspace** level too, not just the mean direction — a stronger negative than the cosine, on the right tool, with at
-  most a weak above-null component that could itself be residual nuisance.
+  most a weak above-null component that could itself be residual nuisance. *(Two provisos, both for exp 5f. **(a)
+  Baseline:** the null here is a random-subspace null, which is pinned near the ceiling by dimensionality and is the
+  wrong comparison for a structured confound — so "how strong" the negative is is **pending the base-model baseline**,
+  not settled by the random null. **(b) Construct validity of the contrast:** operand cancellation assumes the base
+  model encodes a city **symmetrically across the two slot positions**; if slot position carries weight, the contrast
+  measures a **position×operand interaction** shared across trajectories as a base-model property — which is exactly
+  the weak above-null component. So that weak signal may be confound leakage, and exp 5f's base-model control is the
+  test for whether it is.)*
 - **Path-dependence SURVIVES de-confounding** — cross-trajectory cosine stays ~0 with magnitude removed (L30 0.035→0.053,
   L19 0.13→0.18). So **path-dependence is real, not a scale artifact** (the one claim that stands unqualified).
 
 So the corrected terminal reading: **path-dependence robust; no single shared result direction; de-confounded the
 result representation is mostly path-specific at both the direction (PR ~7.6/10, LOO-stable) and the subspace
-(principal angles ~orthogonal) level — leans STRONGLY negative on the right instrument, but a weak above-null
-component + one split + one model keep it OPEN, not settled.** A claimed substrate *verdict* still needs a fresh split
-and a base-model control for the weak residual component — a further experiment. **Process note (the real finding):**
+(principal angles ~orthogonal) level — leans negative, but scored against a random null whose *strength* is pending
+the base-model baseline, with a weak above-null component (possibly position×operand confound leakage), one split and
+one model — so OPEN, not settled.** The verdict is purpose-built in [`exp5f_spec.md`](exp5f_spec.md): a base-model
+contrast control (the load-bearing test of whether the weak component is learned or leakage), a DV de-confounded at
+source, and a fresh split + second model. **Process note (the real finding):**
 unlike 5d (downgraded by a *pre-planned* control), this substrate over-claim slipped **every** scheduled control —
 they all ran *inside the cosine's frame* — and needed the **reviewer**. That is structural: you cannot schedule a
 control for a measurement gap you have not noticed, so metric validity must be argued adversarially at design time,

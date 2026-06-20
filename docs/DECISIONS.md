@@ -1,4 +1,4 @@
-# Design decisions (D1–D17)
+# Design decisions (D1–D18)
 
 The decision log for chuk-rl-env. Each entry: the decision, its status, and the why. These
 were worked out iteratively (spec v0.1→v0.11); this is the ratified state. Where a decision
@@ -155,3 +155,14 @@ as hypothesis-not-finding; exp-5d confirmed it on a **fresh city split** (seed 2
 on label↔direction correspondence, not on direction-clustering alone. The same data that *generates* a hypothesis
 cannot *test* it — that is the whole content of "out-of-sample." (Companion to the fresh-seeds-gate-the-headline
 rule: D17 is its analogue for *pattern* claims as fresh seeds are for *effect* claims.)
+
+### D18 — Persist the intermediate per-stimulus state by default, so a result can be re-litigated offline. *(Validated)*
+An experiment that captures activations/residuals **persists the per-stimulus intermediates** (not just the final
+scalar/figure) under `experiments/results/` (gitignored; the numbers of record go in `experiments/README.md`). The
+reason is mechanical: a committed result's *metric* can later be shown wrong (construct validity — a cosine blind to a
+subspace, a DV confounded with scale), and re-scoring it with the right statistic must not require paying the training
+cost again. Proven repeatedly: the exp-5d/5e analyses, and the magnitude/subspace **audit that withdrew exp-5e's
+terminal substrate claim** (`decompose_subspace.py`), all ran **offline, zero GPU**, only because exp-5c's debt-fix
+persisted the residuals. The standing rule (don't re-learn it from a commit message): **capture cheap insurance —
+persist intermediates — so the load-bearing number can be re-derived, not reconstructed.** exp-5f depends on it
+(it must persist *base-model* residuals the same way to compare against the RL ones).
