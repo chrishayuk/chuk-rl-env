@@ -1,4 +1,4 @@
-# Design decisions (D1–D16)
+# Design decisions (D1–D17)
 
 The decision log for chuk-rl-env. Each entry: the decision, its status, and the why. These
 were worked out iteratively (spec v0.1→v0.11); this is the ratified state. Where a decision
@@ -143,3 +143,15 @@ instance of the stamp, not the rule). The general recorder (TITO — segment-til
 `assert_identity` over the ids the model actually consumed) is **formalization-in-waiting**: it becomes
 load-bearing only when capture extends past the first decision into post-result turns, and should be built then
 with the explicit-`decision_index` model rather than a geometry-derived boundary policy.
+
+### D17 — A post-hoc pattern is confirmed only out-of-sample, never on the run that surfaced it. *(Validated)*
+A structure noticed *after the fact* in a run's results (a sub-cluster, a correlation, a "texture") is a
+**hypothesis**, not a finding — testing it on the same data that surfaced it is reading the same noise twice. The
+rule: promote a post-hoc lead only by (a) **pre-registering** it as a falsifiable contrast with its null, and (b)
+testing it on **fresh, out-of-sample data** — a fresh split / fresh seeds / fresh conditions the pattern was never
+read from. Proven: exp-5c surfaced a slot-bias texture in the L30 dispersion (rng-7 split) and explicitly held it
+as hypothesis-not-finding; exp-5d confirmed it on a **fresh city split** (seed 23) via a label-permutation test
+(within-bias +0.31, cross-bias −0.24, p=0.003), with a model-free **guard** unit-test ensuring the statistic fires
+on label↔direction correspondence, not on direction-clustering alone. The same data that *generates* a hypothesis
+cannot *test* it — that is the whole content of "out-of-sample." (Companion to the fresh-seeds-gate-the-headline
+rule: D17 is its analogue for *pattern* claims as fresh seeds are for *effect* claims.)

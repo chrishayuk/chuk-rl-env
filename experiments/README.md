@@ -648,3 +648,53 @@ It is the program's fourth positive-flavoured result but the first that is a *di
 direction: harder to fake "unrelated" than "aligned"), with a built-in within-path reliability control, run on
 fresh seeds from the start. The framing was withdrawn *in advance, on ourselves* — so it should not need
 withdrawing later.
+
+## Result — Experiment 5d: the slot-bias SIGNATURE — the 5c texture survives out-of-sample
+
+*(`exp5b_steering_decider.py --bias-stratified`; K=12 fresh trajectories, FRESH city split seed 23.)* 5c left a
+post-hoc lead, flagged hypothesis-not-finding: the L30 cross-trajectory dispersion was *not* random — the
+`tool_x`-passing seeds' deep axes correlated and anti-correlated with the `tool_y`-passers'. 5d tests whether the
+deep result axis **organizes by the trajectory's slot-bias path**, the right way: **out-of-sample on a fresh city
+split** (seed 23 — cities never read in 5c, so it cannot re-read the rng-7 noise that *generated* the hypothesis).
+
+**Design.** DV = the deep **L30** axis (pre-registered — where the texture lived). Selection = bias-path
+classified **seed-blind from behaviour** (sign of pre-window `P|x − P|y`), never from the residual. Statistic =
+`T = mean(within-bias cos) − mean(cross-bias cos)`; null = **permuting the bias labels**. Pre-registered PASS:
+perm-`p < 0.05` **AND** cross-bias cos `< 0` (the hypothesis is specifically *anti-alignment by bias*, both
+required). Logic unit-tested model-free first — including a **guard** case (directions that cluster but whose
+labels don't track them → p=0.82, does not fire), so the test keys on label↔direction correspondence, not on
+direction-clustering alone.
+
+**11/12 reached the window** (seed 1 precondition-unmet), **bias split 5 `tool_x` / 6 `tool_y`** (the fresh split
+gave a genuine mix — checked at the halfway mark so a degenerate split would abort, not waste the run):
+
+| quantity | value |
+|---|---|
+| within-bias mean cosine | **+0.310** |
+| cross-bias mean cosine | **−0.244** |
+| T = within − cross | **+0.554** |
+| permutation null | mean −0.002, p95 +0.210 |
+| **p (label permutation)** | **0.0030** |
+
+**Verdict: H_bias PASS — the deep result axis ORGANIZES BY SLOT-BIAS PATH, out-of-sample.** Same-bias
+trajectories align (+0.31), opposite-bias anti-align (−0.24), permutation-significant (p=0.003 vs null centered at
+0). So 5c's dispersion is not random: the "own axis" each trajectory builds is substantially **which slot-bias it
+passed through**. This deepens the steering bust — seed-0's steering rode an axis that was largely its bias
+signature, and fresh trajectories with different (even opposite) bias paths share no steerable result direction.
+Even after behaviour symmetrizes (P|x = P|y = 1 at the window), the representation still carries the bias-path's
+fingerprint.
+
+**Held honest.** (i) `within = +0.31`, not +0.9 — bias-path is a **significant but not sole** organizing factor;
+residual within-bias substructure remains (`tool_x` is a tight cluster, `tool_y` looser, two sub-groups
+{2,4}/{9,10}). (ii) The DV is `diff_means` of the slot-contrast, so "the deep axis is a bias signature" is exactly
+the claim that the L30 contrast we'd hoped was a shared "norther result" is **not** clean — it inherits the
+adapter's bias-organized slot-representation. (iii) Internal consistency that *strengthens* it: the one oscillator
+(seed-11, bias strength 0.33) has the most ambiguous axis, sitting between the clusters — the label tracks the
+representation even at the boundary. (iv) One model (Gemma-3-4B); now **two splits** (rng-7 generated the
+hypothesis, split-23 confirmed it); cross-model untested. (v) The classification rule (mean-sign over the
+pre-window biased phase) is one defensible choice; the oscillator is the only case where it bites, and it behaved
+consistently. Residuals persisted to `experiments/results/bias_stratified.npz` for offline re-analysis.
+
+**The cycle, done right.** A post-hoc pattern is a *hypothesis*; 5d promoted it the only legitimate way — pre-register
+it and test **out-of-sample**, never on the run that surfaced it. It survived. Second surviving positive in a row
+(5c dispersion, 5d its bias structure), both controls-first.

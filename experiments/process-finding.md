@@ -77,6 +77,13 @@ L19 print that read "P1 holds" on a collapsed (sub-zero) floor and relabelling i
 between "the test could not fire" and "the test said invariant." That the durable yield is, for once, a
 *surviving* positive rather than a withdrawn one is the prescription of this document being followed.
 
+Exp-5d then made it **two in a row**. It took 5c's *post-hoc* slot-bias lead — exactly the seductive same-run
+pattern this program has repeatedly been burned by (a texture noticed after the fact, begging to be believed) — and
+promoted it the only legitimate way: pre-registered, with a model-free guard test, and confirmed **out-of-sample on
+a fresh city split** it was never read from (D17; within-bias +0.31, cross-bias −0.24, permutation p=0.003). The
+pattern that in earlier episodes would have been written straight into a headline was instead held as a hypothesis
+and made to survive data that could have killed it. Two surviving positives, both controls-first.
+
 It is **not** evidence the diagnosis is solved. The diagnosis was that the discipline activates when supplied from
 *outside* the optimism, and a session that always has a reviewer provides no evidence of transfer. exp-5c was
 **still a watched session** — the reviewer pre-specified the three controls (the dependent variable, the noise

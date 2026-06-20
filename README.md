@@ -157,7 +157,11 @@ direction is TRAJECTORY-DEPENDENT** — across 9 fresh trajectories the deep (L3
 *within* each path (split-half 0.994) but mutually ~orthogonal *across* paths (cross-cos ≈0), so every
 trajectory builds its own axis and seed-0's effect rode an idiosyncratic one. The first *dispersion*-flavoured
 positive in the program (fresh seeds first, DV pre-registered, a reliability floor that gates the verdict and
-caught a degenerate mid-stack pass) — framing withdrawn in advance, on ourselves.
+caught a degenerate mid-stack pass) — framing withdrawn in advance, on ourselves. **Exp 5c left one post-hoc lead
+(the dispersion looked organized by which slot-bias each path passed through); exp 5d CONFIRMED it out-of-sample**
+on a fresh city split (within-bias cos +0.31, cross-bias −0.24, label-permutation p=0.003): the deep axis is
+substantially a **slot-bias signature**, not a shared comparison result — the "post-hoc lead → pre-register →
+fresh-split test" cycle (D17). Second surviving positive in a row, both controls-first.
 
 ## Working discipline
 

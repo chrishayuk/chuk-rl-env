@@ -55,12 +55,23 @@ is **INCONCLUSIVE there, not invariant**; a floor-sanity guard now keeps a degen
 *tested* claim is the **dispersion** one (directions don't cluster, n=9); "the bust is in the representation"
 is well-supported interpretation, bounded by the fact that **steering acted at L~19 where the test is
 inconclusive** — the representation is path-specific where the test fires (L30) and not well-defined per-path where
-it isn't (L19), and *neither* offers a shared steerable axis. A post-hoc slot-bias texture (the `tool_x`-passers'
-deep axes correlate and anti-correlate with the `tool_y`-passers') is a **hypothesis pre-registering the next
-experiment**, not a finding. This is the program's first *dispersion*-flavoured positive — the conservative
-direction, with a built-in reliability control and fresh seeds gating it — so the bust upgrades from "unexplained
-non-replication" to "non-replication with a representational mechanism." (Full numbers:
-[`experiments/README.md`](../experiments/README.md), exp 5c.)
+it isn't (L19), and *neither* offers a shared steerable axis. This is the program's first *dispersion*-flavoured
+positive — the conservative direction, with a built-in reliability control and fresh seeds gating it — so the bust
+upgrades from "unexplained non-replication" to "non-replication with a representational mechanism."
+
+**Exp 5d (the dispersion has STRUCTURE): the deep axis is a SLOT-BIAS SIGNATURE, confirmed out-of-sample.** 5c left
+a post-hoc lead — the cross-trajectory dispersion at L30 was not random: `tool_x`-passing trajectories' deep axes
+correlated and anti-correlated with the `tool_y`-passers'. 5d promoted it the only legitimate way: pre-register it
+and test **out-of-sample on a fresh city split** (seed 23, never read in 5c), classifying each trajectory's
+bias-path seed-blind from behaviour and testing within- vs cross-bias axis alignment against a **label-permutation
+null**. It **survived**: within-bias cos +0.31, cross-bias −0.24, permutation p = 0.003 (cross < 0, as the
+hypothesis specified). So the "each path builds its own axis" of 5c is organized by a low-dim factor — **which
+slot-bias the path passed through** — and the L30 contrast we'd hoped was a shared "norther result" is substantially
+the trajectory's bias signature, not a shared comparison (even after behaviour symmetrizes, the representation
+carries the bias fingerprint). Held honest: bias-path is a *significant but not sole* factor (within +0.31, not +0.9;
+residual within-bias substructure remains), one model, two splits (rng-7 generated, 23 confirmed), cross-model
+untested. Second surviving positive in a row, both controls-first — and the clean "post-hoc lead → pre-register →
+out-of-sample test" cycle (D17). (Full numbers: [`experiments/README.md`](../experiments/README.md), exps 5c/5d.)
 
 *Held honest (the discipline, applied to our own positive):* the **depth/downstream** characterization is
 **not** separately established — both depth statistics (crossover, centroid) wash out at n≥60 (the deep

@@ -239,18 +239,20 @@ def validate(model, tok, eval_pairs, shared, x_id, y_id, dxy):
 
 
 # ================================ shared: train to the slot-symmetric window =====================
-def train_to_window(model, tok, eval_pairs, *, seed=0):
+def train_to_window(model, tok, eval_pairs, *, seed=0, split_seed=7, trace=None):
     """Replicate exp5's loop (pre-loop gradient_check) and stop at the first slot-symmetric checkpoint
     in [15,35] (|asym|<0.10, P>0.90). Returns that step, or None if absent. `seed` varies the TRAINING
-    trajectory (LoRA init + sample/pair draws) while holding the city train/eval split fixed (rng 7),
-    so a fresh seed is an independent trajectory over the *same* held-out cities. seed=0 reproduces the
-    committed run exactly (mx seed 0, trng 1, srng2 2)."""
+    trajectory (LoRA init + sample/pair draws); `split_seed` varies which 16 cities are held out (default 7
+    = the exp-5/5c split; a fresh value gives a genuinely out-of-sample test). eval_pairs MUST be built with
+    the SAME split_seed (the held-out / train partition has to agree). seed=0,split_seed=7 reproduces the
+    committed run exactly. If `trace` is a list, each report appends (step, P|x, P|y) so the caller can
+    classify the trajectory's pre-window SLOT-BIAS path seed-blindly (from behaviour, never the residual)."""
     mx.random.seed(seed)
     attach_lora(model, num_layers=0)
     print("  (reproducing exp5: pre-loop gradient_check perturbs the LoRA before step 1)")
     gradient_check(model, tok)                              # exp5 does this; it takes an optimizer step
     opt = optim.AdamW(learning_rate=1e-5)
-    cities = list(LAT); srng = np.random.default_rng(7); srng.shuffle(cities)   # FIXED city split
+    cities = list(LAT); srng = np.random.default_rng(split_seed); srng.shuffle(cities)   # city split
     train = close_pairs(cities[16:])
     trng = np.random.default_rng(1 + 1000 * seed); srng2 = np.random.default_rng(2 + 1000 * seed)
     G = 8
@@ -259,6 +261,8 @@ def train_to_window(model, tok, eval_pairs, *, seed=0):
         ov, pxs, pys, *_ = tap(model, tok, eval_pairs)
         a = abs(pxs - pys)
         sym = (step >= 15) and (a < 0.10) and (ov > 0.90)
+        if trace is not None:
+            trace.append((step, float(pxs), float(pys)))
         print(f"  step {step:>2}: P={ov:.2f}  P|x={pxs:.2f} P|y={pys:.2f}  |asym|={a:.2f}"
               f"{'   <- SLOT-SYMMETRIC (genuine-comparison state)' if sym else ''}")
         return sym
@@ -572,6 +576,138 @@ def trajectory_dep(tok, eval_pairs, shared, x_id, y_id, *,
     print("=" * 78)
 
 
+# ============ SLOT-BIAS-STRATIFIED test (fresh split): does the deep axis encode the bias PATH? ===
+def classify_bias(trace, window):
+    """Seed-blind label for the trajectory's pre-window SLOT-BIAS path, from BEHAVIOUR only (never the
+    residual). trace: [(step, P|x, P|y), ...]. The frozen baseline (step 0) is tool_y for every seed, so
+    classify on the TRAINED biased phase (steps in [5, window) with a clear bias). +1 = tool_x-leaning
+    (P|x > P|y), -1 = tool_y-leaning. Returns (label, |mean signed asym| = strength)."""
+    signed = [px - py for (st, px, py) in trace if 5 <= st < window and abs(px - py) > 0.3]
+    if not signed:                                            # no clearly-biased pre-window step
+        signed = [px - py for (st, px, py) in trace if 0 < st < window]
+    m = float(np.mean(signed)) if signed else 0.0
+    return (1 if m > 0 else -1), abs(m)
+
+
+def bias_permutation_test(V, bias, *, n_perm, seed):
+    """Does grouping the deep axes by bias-path explain their arrangement? Statistic
+    T = mean(within-group pairwise cos) − mean(cross-group pairwise cos); null = permuting the bias labels
+    across trajectories (asks 'is the by-bias structure more than random labelling gives'). Pre-registered
+    PASS for H_bias needs BOTH: T beats the permutation null (p<0.05) AND cross-group cos < 0 (the
+    anti-alignment the 5c texture predicted). Pure numpy; unit-tested model-free."""
+    seeds = list(V)
+    pairs = [(i, j) for a, i in enumerate(seeds) for j in seeds[a + 1:]]
+    cosp = {(i, j): _cos(V[i], V[j]) for (i, j) in pairs}
+
+    def stats(lb):
+        win = [cosp[(i, j)] for (i, j) in pairs if lb[i] == lb[j]]
+        cro = [cosp[(i, j)] for (i, j) in pairs if lb[i] != lb[j]]
+        return (float(np.mean(win)), float(np.mean(cro))) if win and cro else None
+
+    obs = stats({s: bias[s] for s in seeds})
+    if obs is None:
+        return dict(degenerate=True)                          # all one group: test cannot run
+    win_obs, cro_obs = obs
+    T_obs = win_obs - cro_obs
+    rng = np.random.default_rng(seed)
+    vals = np.array([bias[s] for s in seeds])
+    Tnull = []
+    for _ in range(n_perm):
+        pl = rng.permutation(vals)
+        st = stats({s: int(pl[k]) for k, s in enumerate(seeds)})
+        if st is not None:
+            Tnull.append(st[0] - st[1])
+    Tnull = np.array(Tnull)
+    return dict(degenerate=False, within=win_obs, cross=cro_obs, T=T_obs,
+                p=float((Tnull >= T_obs).mean()), null_mean=float(Tnull.mean()),
+                null_p95=float(np.percentile(Tnull, 95)),
+                pass_bias=bool(float((Tnull >= T_obs).mean()) < 0.05 and cro_obs < 0))
+
+
+def bias_stratified(tok, shared, x_id, y_id, *, split_seed=23, seeds=tuple(range(1, 13)),
+                    layer=30, n_perm=5000):
+    """Out-of-sample test of the 5c slot-bias HYPOTHESIS: on a FRESH city split, does the deep (L30) result
+    direction's path-dependence organize by the trajectory's slot-bias PATH? Classify each trajectory's
+    pre-window bias seed-blindly (behaviour), capture its deep axis, and ask via a label-permutation test
+    whether same-bias trajectories ALIGN and opposite-bias ANTI-align. PASS ⇒ the deep 'result' axis is
+    (partly) a bias signature, not a shared comparison; FAIL ⇒ 5c's plain dispersion holds, texture was
+    rng-7 noise. Either way the hypothesis is settled out-of-sample."""
+    split_seed = int(os.environ.get("EXP5B_CITY_SPLIT", split_seed))
+    seeds = tuple(int(s) for s in os.environ.get("EXP5B_BIAS_SEEDS", ",".join(map(str, seeds))).split(","))
+    print("\n" + "=" * 78)
+    print("SLOT-BIAS-STRATIFIED test on a FRESH split — predictions locked BEFORE the numbers")
+    print("=" * 78)
+    print(f"  FRESH city split_seed = {split_seed} (≠7: cities NEVER read from in 5c); trajectories = {seeds}")
+    print(f"  layer PRE-REGISTERED = L{layer} (deep; where the 5c texture lived)")
+    print("  selection: bias-path classified from BEHAVIOUR (sign of pre-window P|x−P|y), never the residual.")
+    print("  statistic: T = mean(within-bias cos) − mean(cross-bias cos); null = permute the bias labels.")
+    print("  PRE-REGISTERED: H_bias PASS iff perm-p < 0.05 AND cross-bias cos < 0 (alignment by bias AND")
+    print("    anti-alignment across). Else FAIL → 5c plain dispersion holds; slot-bias texture was noise.")
+    print("-" * 78)
+
+    cities = list(LAT); srng = np.random.default_rng(split_seed); srng.shuffle(cities)
+    eval_pairs = close_pairs(cities[:16])
+    erng = np.random.default_rng(0)
+    if len(eval_pairs) > 22:
+        eval_pairs = [eval_pairs[i] for i in erng.permutation(len(eval_pairs))[:22]]
+    print(f"  fresh-split eval close pairs: {len(eval_pairs)} (from 16 held-out cities, split {split_seed})")
+
+    V, bias, strength, steps = {}, {}, {}, {}
+    for s in seeds:
+        print(f"\n--- seed {s} (fresh trajectory, split {split_seed}) ---")
+        model, tok2 = load_gemma()
+        dxy = dxy_vec(model, x_id, y_id)
+        trace = []
+        step = train_to_window(model, tok2, eval_pairs, seed=s, split_seed=split_seed, trace=trace)
+        if step is None:
+            continue
+        b, stg = classify_bias(trace, step)
+        stim = stimuli(tok2, eval_pairs, shared)
+        X, lab, _ = capture_all(model, stim, dxy, [layer])
+        V[s] = diff_means(X[layer], lab); bias[s] = b; strength[s] = stg; steps[s] = step
+        print(f"    window@{step}  bias={'tool_x' if b > 0 else 'tool_y'} (|signed asym|={stg:.2f})  "
+              f"||v@L{layer}||={np.linalg.norm(V[s]):.1f}")
+
+    reached = list(V)
+    if reached:
+        out = os.path.join(os.path.dirname(__file__), "results")
+        os.makedirs(out, exist_ok=True)
+        np.savez(os.path.join(out, "bias_stratified.npz"),
+                 seeds=np.array(reached), split_seed=split_seed, layer=layer,
+                 bias=np.array([bias[s] for s in reached]), steps=np.array([steps[s] for s in reached]),
+                 **{f"v{s}": V[s] for s in reached})
+    nx = sum(1 for s in reached if bias[s] > 0); ny = len(reached) - nx
+    print("\n" + "=" * 78)
+    print(f"REACHED window: {len(reached)}/{len(seeds)}   bias split: {nx} tool_x / {ny} tool_y")
+    if len(reached) < 4 or nx < 2 or ny < 2:
+        print("Too few trajectories or a degenerate bias split (<2 in a group) — INCONCLUSIVE.")
+        print("=" * 78); return
+
+    order = sorted(reached, key=lambda s: (bias[s], s))
+    print(f"  pairwise cos(v_i, v_j) at L{layer}  [ordered by bias: tool_y (y) then tool_x (x)]:")
+    print("         " + " ".join(f"{s:>5}" for s in order))
+    for i in order:
+        print(f"  {i:>4}{'x' if bias[i] > 0 else 'y'} " + " ".join(f"{_cos(V[i], V[j]):>5.2f}" for j in order))
+
+    r = bias_permutation_test(V, bias, n_perm=n_perm, seed=7000)
+    print(f"\n  within-bias mean cos = {r['within']:+.3f}   cross-bias mean cos = {r['cross']:+.3f}")
+    print(f"  T = within − cross = {r['T']:+.3f}   permutation null: mean={r['null_mean']:+.3f} "
+          f"p95={r['null_p95']:+.3f}  p={r['p']:.4f}")
+    print("\n" + "=" * 78)
+    if r["pass_bias"]:
+        print("H_bias PASS: the deep result axis ORGANIZES BY SLOT-BIAS PATH (within-bias aligned,")
+        print("   cross-bias anti-aligned, permutation p<0.05) — out-of-sample on a fresh split. The deep")
+        print("   'result' direction is (partly) the trajectory's bias signature, NOT a shared comparison.")
+    else:
+        why = []
+        if r["p"] >= 0.05: why.append(f"perm p={r['p']:.3f} (not <0.05)")
+        if r["cross"] >= 0: why.append(f"cross-bias cos={r['cross']:+.2f} (not <0; no anti-alignment)")
+        print(f"H_bias FAIL ({'; '.join(why)}): bias-path does NOT explain the deep-axis dispersion on a")
+        print("   fresh split. 5c's PLAIN trajectory-dispersion holds; the slot-bias texture was rng-7 noise,")
+        print("   correctly held as hypothesis-not-finding — a lead that did not survive out-of-sample.")
+    print("=" * 78)
+
+
 # ================================ THE DECIDER (window adapter) ====================================
 def run_decider(model, tok, eval_pairs, shared, x_id, y_id, dxy, *, window_step=25):
     inner = _gemma_inner(model); nL = len(inner.layers)
@@ -673,6 +809,7 @@ def main():
     confirm = "--confirm" in sys.argv
     rep = "--replicate" in sys.argv
     td = "--trajectory-dep" in sys.argv
+    bs = "--bias-stratified" in sys.argv
     print("Loading google/gemma-3-4b-it via MLX …")
     model, tok = load_gemma()
     shared, x_id, y_id = name_tokens(tok)
@@ -690,10 +827,11 @@ def main():
     if not ok:
         print("\nValidation failed -> NOT running the decider. Fix the injection forward first.")
         sys.exit(1)
-    if not run and not confirm and not rep and not td:
+    if not run and not confirm and not rep and not td and not bs:
         print("\nValidation PASSED. Re-run with --run-decider (locked rule), --confirm (held-out),"
-              " --replicate (fresh-seed hardening + dissociation), or --trajectory-dep"
-              " (is the represented result direction path-invariant?).")
+              " --replicate (fresh-seed hardening + dissociation), --trajectory-dep"
+              " (is the represented result direction path-invariant?), or --bias-stratified"
+              " (does the deep axis encode the slot-bias path? — fresh split).")
         return
     if run:
         run_decider(model, tok, eval_pairs, shared, x_id, y_id, dxy)
@@ -703,6 +841,8 @@ def main():
         replicate(tok, eval_pairs, shared, x_id, y_id)
     if td:
         trajectory_dep(tok, eval_pairs, shared, x_id, y_id)
+    if bs:
+        bias_stratified(tok, shared, x_id, y_id)
 
 
 if __name__ == "__main__":
