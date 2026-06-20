@@ -696,5 +696,55 @@ pre-window biased phase) is one defensible choice; the oscillator is the only ca
 consistently. Residuals persisted to `experiments/results/bias_stratified.npz` for offline re-analysis.
 
 **The cycle, done right.** A post-hoc pattern is a *hypothesis*; 5d promoted it the only legitimate way — pre-register
-it and test **out-of-sample**, never on the run that surfaced it. It survived. Second surviving positive in a row
-(5c dispersion, 5d its bias structure), both controls-first.
+it and test **out-of-sample**, never on the run that surfaced it. It survived *this* split. Second surviving positive
+in a row (5c dispersion, 5d its bias structure), both controls-first.
+
+**[DOWNGRADED by exp 5e — read this.]** 5d's bias-organization was confirmed on **one** fresh split (23). A *second*
+fresh split (31, exp 5e) gives within-bias **+0.12**, cross-bias **−0.04**, perm **p=0.058** — directionally consistent
+(within>0>cross again) but **much weaker and NOT significant** by the pre-registered bar. So "the deep axis **is** a
+slot-bias signature" was **overstated on one split**: the honest claim is the deep dispersion is *weakly and
+inconsistently* bias-organized (significant on 1 of 2 fresh splits), and the **robust** fact is path-dependence, of
+which slot-bias is a weak, split-dependent component — not the organizing principle. The program's recurring pattern
+(a positive that weakens on replication) caught itself again — but this time by a **pre-planned** control (5e's
+replication was scheduled as a pre-registered item), not a reviewer after the fact.
+
+## Result — Experiment 5e: the TERMINAL question + L19 resolution — the arc closes
+
+*(`exp5b_steering_decider.py --decompose`; K=12 → 10 reached, FRESH **third** split 31, **held=24** ≈ 100 stimuli
+≈ 2.5× 5d for SNR; per-stimulus residuals at L19+L30, persisted.)* Three pre-registered questions in one capture.
+
+**The decomposition null was designed on synthetic data BEFORE compute** (the piece most likely to be got wrong). A
+Monte-Carlo of the no-shared-residual null confirmed the post-projection floor is *not* the 0.02 random-vector value
+(it's statistic-dependent: +0.011 overall, +0.101 cross-bias, −0.122 within-x) — **and** that a parametric MC null is
+itself **mis-specifiable** here (tiny std manufacturing significance; it cannot even reproduce raw_x +0.49 vs its +0.26).
+So the terminal test uses a **model-free split-half floor on bias-projected residuals** (D15), unit-tested with a
+**projection-robustness** case (bias + stable *idiosyncratic* residual must return NO_SHARED — it does, cross +0.02 vs
+floor +0.82) before any GPU time.
+
+| # | question | result |
+|---|---|---|
+| **(2)** | **L19 RESOLUTION** (the steering layer; INCONCLUSIVE in 5c) | self-reliability **0.995**, floor **+0.975** (no longer collapsed) → **PATH_DEPENDENT** (all 10 outliers) |
+| **(1)** | **TERMINAL** — shared bias-invariant result axis at L30? | residual self-reliability **0.998**, floor **+0.990**; cross-trajectory residual cos **+0.113 ≪ floor** → **NO SHARED AXIS** |
+| **(3a)** | L30 trajectory-dependence (3rd-split replication) | floor +0.990 → **PATH_DEPENDENT** (all 10) — replicates 5c |
+| **(3b)** | L30 bias-organization (3rd-split replication of 5d) | within +0.12, cross −0.04, **p=0.058 → NOT bias-organized** (downgrades 5d, above) |
+
+**Two robust closing findings.** (i) **L19 resolves PATH-DEPENDENT.** The pre-registered SNR gamble (held=24, fixed
+*before* seeing L19's reliability) paid off: at 2.5× stimuli the L19 floor jumps from −0.13 (collapsed, 5c) to +0.975,
+and the verdict is path-dependent — **the layer where steering actually acted is path-specific too.** seed-0's z≈7.5
+rode a path-specific *mid-stack* direction; the one layer the mechanism couldn't speak about is now resolved, in the
+direction that completes it. (ii) **NO shared bias-invariant result axis (TERMINAL).** Residuals are crisply defined
+*within* each trajectory (0.998) yet **don't align across** (cross +0.11 ≪ floor +0.99) — unambiguous, not marginal.
+After removing even the (weak) bias component, there is **no shared compositional "result" direction**: the deep
+contrast is path-specific, full stop. This is independent of the 5d downgrade — cross ≪ floor regardless of how much
+the bias axis captured.
+
+**Held honest.** (i) One model, now **three splits** (7/23/31) — path-dependence is the robust, thrice-seen fact; the
+**decomposition** itself is one-split (5c/5d didn't persist per-stimulus residuals), so "no shared axis" is a clean
+*within-run* terminal answer on split 31, not yet cross-split for the decomposition. (ii) **Lower reach rate** on this
+config (10/12; held=24/split-31 makes the window harder), reported not hidden. (iii) The 5d downgrade is the load-bearing
+honesty: the bias-organization is the part that *didn't* survive the third split.
+
+**The arc's terminal answer:** *knowledge-keyed* routing has no learnable middle (the wall); *compositional* routing
+gives a behavioural transient whose representational correlate is **path-dependent at every tested layer (L19+L30) with
+NO shared computed-result axis** — what RL produces is per-trajectory representations, not a sharpenable shared
+substrate. The compositional-result-substrate hypothesis is answered in the **negative**, with the controls run first.

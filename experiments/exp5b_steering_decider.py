@@ -239,21 +239,22 @@ def validate(model, tok, eval_pairs, shared, x_id, y_id, dxy):
 
 
 # ================================ shared: train to the slot-symmetric window =====================
-def train_to_window(model, tok, eval_pairs, *, seed=0, split_seed=7, trace=None):
+def train_to_window(model, tok, eval_pairs, *, seed=0, split_seed=7, held=16, trace=None):
     """Replicate exp5's loop (pre-loop gradient_check) and stop at the first slot-symmetric checkpoint
     in [15,35] (|asym|<0.10, P>0.90). Returns that step, or None if absent. `seed` varies the TRAINING
-    trajectory (LoRA init + sample/pair draws); `split_seed` varies which 16 cities are held out (default 7
-    = the exp-5/5c split; a fresh value gives a genuinely out-of-sample test). eval_pairs MUST be built with
-    the SAME split_seed (the held-out / train partition has to agree). seed=0,split_seed=7 reproduces the
-    committed run exactly. If `trace` is a list, each report appends (step, P|x, P|y) so the caller can
-    classify the trajectory's pre-window SLOT-BIAS path seed-blindly (from behaviour, never the residual)."""
+    trajectory (LoRA init + sample/pair draws); `split_seed` varies which cities are held out; `held` = how
+    many cities are held out for eval (default 16 = the exp-5/5c/5d split; larger raises eval-stimulus SNR).
+    eval_pairs MUST be built with the SAME split_seed AND held (the held-out / train partition has to agree).
+    seed=0,split_seed=7,held=16 reproduces the committed run exactly. If `trace` is a list, each report
+    appends (step, P|x, P|y) so the caller can classify the trajectory's pre-window SLOT-BIAS path seed-blindly
+    (from behaviour, never the residual)."""
     mx.random.seed(seed)
     attach_lora(model, num_layers=0)
     print("  (reproducing exp5: pre-loop gradient_check perturbs the LoRA before step 1)")
     gradient_check(model, tok)                              # exp5 does this; it takes an optimizer step
     opt = optim.AdamW(learning_rate=1e-5)
     cities = list(LAT); srng = np.random.default_rng(split_seed); srng.shuffle(cities)   # city split
-    train = close_pairs(cities[16:])
+    train = close_pairs(cities[held:])
     trng = np.random.default_rng(1 + 1000 * seed); srng2 = np.random.default_rng(2 + 1000 * seed)
     G = 8
 
@@ -624,6 +625,52 @@ def bias_permutation_test(V, bias, *, n_perm, seed):
                 pass_bias=bool(float((Tnull >= T_obs).mean()) < 0.05 and cro_obs < 0))
 
 
+def assess_residual_shared(per_L, bias, *, n_iter, seed0):
+    """The TERMINAL question of the arc: after removing the slot-bias axis, is there a SHARED bias-invariant
+    residual direction across trajectories (a genuine shared 'result' component), or is the residual
+    path-specific/idiosyncratic? The parametric post-projection null is mis-specifiable (it failed to
+    reproduce the raw data and manufactured significance via a tiny std), so the floor is the trajectories'
+    OWN residual reliability — model-free split-half (D15) on BIAS-PROJECTED residuals.
+
+    Each iter: split stimuli into disjoint halves, estimate each trajectory's deep axis on each half,
+    recompute the bias axis B PER HALF and project it out, then
+      within = cos(rA[s], rB[s])        # same trajectory, independent halves -> residual reliability (floor)
+      cross  = cos(rA[i], rB[j]) i!=j   # different trajectories            -> shared-axis alignment
+    Both compare an A-half bias-projected residual to a B-half one, so the projection baseline is symmetric
+    and cancels in cross-vs-floor. Verdict: floor collapsed -> INCONCLUSIVE; cross>=floor -> SHARED axis;
+    else -> NO shared axis (bias + path-specific residual). Unit-tested model-free (incl. the projection-
+    robustness case: bias + stable IDIOSYNCRATIC residual must return NO_SHARED, not a false SHARED)."""
+    seeds = list(per_L)
+    xs = [s for s in seeds if bias[s] > 0]; ys = [s for s in seeds if bias[s] < 0]
+    n = per_L[seeds[0]][1].shape[0]; half = n // 2
+    rng = np.random.default_rng(seed0)
+
+    def Bhat(vd):
+        return _unit(np.mean([vd[s] for s in xs], 0) - np.mean([vd[s] for s in ys], 0))
+
+    within, cross = [], []
+    for _ in range(n_iter):
+        perm = rng.permutation(n); iA, iB = perm[:half], perm[half:2 * half]
+        vA = {s: diff_means(per_L[s][1][iA], per_L[s][2][iA]) for s in seeds}
+        vB = {s: diff_means(per_L[s][1][iB], per_L[s][2][iB]) for s in seeds}
+        BA, BB = Bhat(vA), Bhat(vB)
+        rA = {s: vA[s] - np.dot(vA[s], BA) * BA for s in seeds}
+        rB = {s: vB[s] - np.dot(vB[s], BB) * BB for s in seeds}
+        for s in seeds:
+            within.append(_cos(rA[s], rB[s]))
+        for i in seeds:
+            for j in seeds:
+                if i != j:
+                    cross.append(_cos(rA[i], rB[j]))
+    within = np.array(within); cross = np.array(cross)
+    floor = float(np.percentile(within, 5))
+    cross_med = float(np.median(cross))
+    floor_ok = bool(floor >= FLOOR_MIN)
+    status = ("INCONCLUSIVE" if not floor_ok else ("SHARED" if cross_med >= floor else "NO_SHARED"))
+    return dict(floor=floor, within_med=float(np.median(within)), cross_med=cross_med,
+                floor_ok=floor_ok, status=status)
+
+
 def bias_stratified(tok, shared, x_id, y_id, *, split_seed=23, seeds=tuple(range(1, 13)),
                     layer=30, n_perm=5000):
     """Out-of-sample test of the 5c slot-bias HYPOTHESIS: on a FRESH city split, does the deep (L30) result
@@ -705,6 +752,114 @@ def bias_stratified(tok, shared, x_id, y_id, *, split_seed=23, seeds=tuple(range
         print(f"H_bias FAIL ({'; '.join(why)}): bias-path does NOT explain the deep-axis dispersion on a")
         print("   fresh split. 5c's PLAIN trajectory-dispersion holds; the slot-bias texture was rng-7 noise,")
         print("   correctly held as hypothesis-not-finding — a lead that did not survive out-of-sample.")
+    print("=" * 78)
+
+
+# ====== DECOMPOSE (fresh split, hi-SNR): terminal question + L19 resolution, one run ==============
+def decompose(tok, shared, x_id, y_id, *, split_seed=31, held=24, seeds=tuple(range(1, 13)),
+              mid=19, deep=30, n_iter=400, n_perm=5000):
+    """The arc's terminal run, three pre-registered questions in one capture (per-stimulus residuals at
+    L19+L30, FRESH split 31, held=24 ≈ 2.5x 5d's stimuli for SNR):
+      (1) TERMINAL — after removing the bias axis, is there a SHARED bias-invariant 'result' axis at L30?
+          (assess_residual_shared: split-half floor on bias-projected residuals; parametric MC null rejected
+           as mis-specifiable — see /tmp post-projection-null study.)
+      (2) L19 RESOLUTION — does the steering layer resolve (path-dependent) or abstain at higher SNR?
+      (3) replications — L30 trajectory-dependence (3rd split) and L30 bias-organization (3rd split).
+    Pre-reg locked BEFORE numbers; the second-factor partition from 5d is NOT tested here (fresh-hypothesis)."""
+    split_seed = int(os.environ.get("EXP5B_CITY_SPLIT", split_seed))
+    held = int(os.environ.get("EXP5B_HELD", held))
+    seeds = tuple(int(s) for s in os.environ.get("EXP5B_DECOMP_SEEDS", ",".join(map(str, seeds))).split(","))
+    layers = (mid, deep)
+    print("\n" + "=" * 78)
+    print("DECOMPOSE — terminal question + L19 resolution (predictions locked BEFORE numbers)")
+    print("=" * 78)
+    print(f"  FRESH split {split_seed}, held={held} cities (≠7/≠23: third split); trajectories = {seeds}")
+    print(f"  per-stimulus residuals captured + PERSISTED at L{mid} (mid/steering) and L{deep} (deep).")
+    print("  PRE-REGISTERED:")
+    print(f"   (1) TERMINAL: at L{deep}, cross-trajectory BIAS-PROJECTED residual cosine vs a model-free")
+    print("       split-half floor (NOT a parametric MC null — shown mis-specifiable). SHARED iff cross≥floor;")
+    print("       NO_SHARED if reliable-but-unaligned; INCONCLUSIVE if the residual floor collapses.")
+    print(f"   (2) L{mid} RESOLUTION: assess_layer at the steering layer — path-dependent / invariant /")
+    print(f"       INCONCLUSIVE. Stimulus n FIXED at held={held} in advance; abstention at this n IS the result.")
+    print(f"   (3) replication: L{deep} trajectory-dependence + L{deep} bias-organization, on this 3rd split.")
+    print("   The 5d second-factor partition is a fresh hypothesis — NOT tested here.")
+    print("-" * 78)
+
+    cities = list(LAT); srng = np.random.default_rng(split_seed); srng.shuffle(cities)
+    eval_pairs = close_pairs(cities[:held])
+    print(f"  fresh split {split_seed}, held={held}: {len(eval_pairs)} eval pairs ({2 * len(eval_pairs)} stimuli), "
+          f"{len(close_pairs(cities[held:]))} train pairs ({len(cities[held:])} train cities)")
+
+    per = {}
+    for s in seeds:
+        print(f"\n--- seed {s} (fresh trajectory, split {split_seed}, held {held}) ---")
+        model, tok2 = load_gemma()
+        dxy = dxy_vec(model, x_id, y_id)
+        trace = []
+        step = train_to_window(model, tok2, eval_pairs, seed=s, split_seed=split_seed, held=held, trace=trace)
+        if step is None:
+            continue
+        b, stg = classify_bias(trace, step)
+        stim = stimuli(tok2, eval_pairs, shared)
+        X, lab, _ = capture_all(model, stim, dxy, list(layers))
+        per[s] = {"step": step, "bias": b, **{L: (diff_means(X[L], lab), X[L], lab) for L in layers}}
+        print(f"    window@{step}  bias={'tool_x' if b > 0 else 'tool_y'}  "
+              + "  ".join(f"||v@L{L}||={np.linalg.norm(per[s][L][0]):.0f}" for L in layers))
+
+    reached = list(per)
+    if reached:
+        out = os.path.join(os.path.dirname(__file__), "results")
+        os.makedirs(out, exist_ok=True)
+        blob = {"seeds": np.array(reached), "split_seed": split_seed, "held": held, "layers": np.array(layers),
+                "bias": np.array([per[s]["bias"] for s in reached]),
+                "steps": np.array([per[s]["step"] for s in reached])}
+        for s in reached:
+            for L in layers:
+                blob[f"s{s}_L{L}_X"] = per[s][L][1]; blob[f"s{s}_L{L}_lab"] = per[s][L][2]
+        np.savez(os.path.join(out, "decompose.npz"), **blob)
+        print(f"\n  [persisted per-stimulus residuals -> {os.path.join(out, 'decompose.npz')}]")
+
+    nx = sum(1 for s in reached if per[s]["bias"] > 0); ny = len(reached) - nx
+    print("\n" + "=" * 78)
+    print(f"REACHED window: {len(reached)}/{len(seeds)}   bias split: {nx} tool_x / {ny} tool_y")
+    if len(reached) < 4 or nx < 2 or ny < 2:
+        print("Too few trajectories or degenerate bias split (<2 in a group) — INCONCLUSIVE.")
+        print("=" * 78); return
+    bias = {s: per[s]["bias"] for s in reached}
+
+    # (2) L19 resolution + (3) L30 trajectory-dep replication
+    print(f"\n  --- (2)+(3) trajectory-dependence at L{mid} (steering layer) and L{deep} (deep) ---")
+    for L, tag in ((mid, "L%d steering" % mid), (deep, "L%d deep" % deep)):
+        r = assess_layer({s: per[s][L] for s in reached}, n_iter=n_iter, seed0=9000)
+        print(f"  L{L}: self-reliability median={r['within_med']:.3f} floor={r['floor']:+.3f} "
+              f"({'OK' if r['floor_ok'] else 'COLLAPSED'})  -> {r['status']}"
+              + (f"  [outliers {r['outliers']}]" if r['status'] == 'PATH_DEPENDENT' else ''))
+
+    # (3) L30 bias-organization replication
+    rb = bias_permutation_test({s: per[s][deep][0] for s in reached}, bias, n_perm=n_perm, seed=7000)
+    if not rb.get("degenerate"):
+        print(f"\n  --- (3) bias-organization at L{deep} (3rd-split replication of 5d) ---")
+        print(f"  within-bias cos={rb['within']:+.3f}  cross-bias cos={rb['cross']:+.3f}  "
+              f"perm p={rb['p']:.4f}  -> {'bias-organized' if rb['pass_bias'] else 'NOT bias-organized'}")
+
+    # (1) THE TERMINAL question — shared bias-invariant axis at L30?
+    rr = assess_residual_shared({s: per[s][deep] for s in reached}, bias, n_iter=n_iter, seed0=9000)
+    print(f"\n  === (1) TERMINAL: shared bias-invariant result axis at L{deep}? ===")
+    print(f"  residual self-reliability median={rr['within_med']:.3f}  split-half floor={rr['floor']:+.3f} "
+          f"({'OK' if rr['floor_ok'] else 'COLLAPSED'})")
+    print(f"  cross-trajectory residual cosine (median) = {rr['cross_med']:+.3f}   vs floor {rr['floor']:+.3f}")
+    print("\n" + "=" * 78)
+    if rr["status"] == "SHARED":
+        print(f"TERMINAL = SHARED: after removing the bias axis, a shared bias-invariant 'result' direction")
+        print(f"   REMAINS at L{deep} (cross {rr['cross_med']:+.2f} ≥ floor {rr['floor']:+.2f}) — a genuine shared")
+        print("   compositional component under the bias signature. (Confirm on a further split before claiming.)")
+    elif rr["status"] == "NO_SHARED":
+        print(f"TERMINAL = NO SHARED AXIS: residuals are reliable (floor {rr['floor']:+.2f}) but DON'T align")
+        print(f"   across trajectories (cross {rr['cross_med']:+.2f} < floor) — the deep contrast is bias signature")
+        print("   + PATH-SPECIFIC residual, no shared compositional 'result' axis. The arc's terminal answer.")
+    else:
+        print(f"TERMINAL = INCONCLUSIVE: the residual floor collapsed ({rr['floor']:+.2f}) — residuals too")
+        print("   unreliable to test even at this n. Reported, not papered over.")
     print("=" * 78)
 
 
@@ -810,6 +965,7 @@ def main():
     rep = "--replicate" in sys.argv
     td = "--trajectory-dep" in sys.argv
     bs = "--bias-stratified" in sys.argv
+    dc = "--decompose" in sys.argv
     print("Loading google/gemma-3-4b-it via MLX …")
     model, tok = load_gemma()
     shared, x_id, y_id = name_tokens(tok)
@@ -827,11 +983,12 @@ def main():
     if not ok:
         print("\nValidation failed -> NOT running the decider. Fix the injection forward first.")
         sys.exit(1)
-    if not run and not confirm and not rep and not td and not bs:
+    if not run and not confirm and not rep and not td and not bs and not dc:
         print("\nValidation PASSED. Re-run with --run-decider (locked rule), --confirm (held-out),"
               " --replicate (fresh-seed hardening + dissociation), --trajectory-dep"
-              " (is the represented result direction path-invariant?), or --bias-stratified"
-              " (does the deep axis encode the slot-bias path? — fresh split).")
+              " (is the represented result direction path-invariant?), --bias-stratified"
+              " (does the deep axis encode the slot-bias path? — fresh split), or --decompose"
+              " (terminal: shared bias-invariant axis? + L19 resolution — 3rd split, hi-SNR).")
         return
     if run:
         run_decider(model, tok, eval_pairs, shared, x_id, y_id, dxy)
@@ -843,6 +1000,8 @@ def main():
         trajectory_dep(tok, eval_pairs, shared, x_id, y_id)
     if bs:
         bias_stratified(tok, shared, x_id, y_id)
+    if dc:
+        decompose(tok, shared, x_id, y_id)
 
 
 if __name__ == "__main__":

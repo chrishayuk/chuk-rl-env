@@ -159,9 +159,16 @@ trajectory builds its own axis and seed-0's effect rode an idiosyncratic one. Th
 positive in the program (fresh seeds first, DV pre-registered, a reliability floor that gates the verdict and
 caught a degenerate mid-stack pass) — framing withdrawn in advance, on ourselves. **Exp 5c left one post-hoc lead
 (the dispersion looked organized by which slot-bias each path passed through); exp 5d CONFIRMED it out-of-sample**
-on a fresh city split (within-bias cos +0.31, cross-bias −0.24, label-permutation p=0.003): the deep axis is
-substantially a **slot-bias signature**, not a shared comparison result — the "post-hoc lead → pre-register →
-fresh-split test" cycle (D17). Second surviving positive in a row, both controls-first.
+on a fresh city split (within-bias cos +0.31, cross-bias −0.24, label-permutation p=0.003): the deep axis looked
+substantially a **slot-bias signature**. **Exp 5e (the terminal run — a third split at 2.5× stimuli) CLOSES the arc:**
+(i) the **terminal question** — after removing bias, is there a shared "result" axis? — is answered **NO** (residuals
+reliable 0.998 but cross-trajectory +0.11 ≪ floor 0.99: path-specific, no shared compositional direction); (ii) **L19
+resolves PATH-DEPENDENT** (the SNR gamble lifted its floor −0.13→+0.975 — the steering layer is path-specific too,
+completing the mechanism); (iii) **5d's bias-organization is DOWNGRADED** — it did *not* robustly replicate (split-31
+p=0.058, NS), so "the deep axis *is* a bias signature" was overstated on one split; the robust fact is path-dependence,
+of which bias is a weak, split-dependent component. **Terminal answer:** compositional routing is a behavioural
+transient with **no shared computed-result axis** — per-trajectory representations, not a sharpenable substrate; the
+compositional-result hypothesis is settled in the negative, controls-first.
 
 ## Working discipline
 

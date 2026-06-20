@@ -82,7 +82,21 @@ pattern this program has repeatedly been burned by (a texture noticed after the 
 promoted it the only legitimate way: pre-registered, with a model-free guard test, and confirmed **out-of-sample on
 a fresh city split** it was never read from (D17; within-bias +0.31, cross-bias −0.24, permutation p=0.003). The
 pattern that in earlier episodes would have been written straight into a headline was instead held as a hypothesis
-and made to survive data that could have killed it. Two surviving positives, both controls-first.
+and made to survive data that could have killed it.
+
+**Then exp-5e downgraded it — and the downgrade is the better story.** 5d's bias-organization was confirmed on *one*
+fresh split. A *second* fresh split (exp-5e) gave p=0.058 (NS, vs 5d's 0.003): directionally consistent but not
+robust, so "the deep axis **is** a slot-bias signature" was overstated on one split. This is the program's signature
+failure — a positive that weakens on replication — recurring **yet again**. But two things are different this time, and
+they are the point. First, the control that caught it was **pre-planned**: 5e scheduled the third-split replication as
+a pre-registered item *before* the run, so the downgrade came from a control already on the books, not a reviewer
+reacting to a commit. Second, it was caught **one split earlier than the historical pattern** — 5d was committed as
+"confirmed," but with a replication already scheduled, so the overclaim lived for one experiment, not until external
+review. The optimism still over-reached (5d's headline); the *system around it* caught the over-reach sooner and from
+inside the plan. So the honest tally is **not** "three surviving positives": it is **one robust positive (5c
+dispersion, now thrice-replicated), one robust terminal negative (5e: no shared result axis), and one downgraded
+overclaim (5d bias-organization)** — with the downgrade self-inflicted by a scheduled control. That is the discipline
+working better, not the optimism being cured.
 
 It is **not** evidence the diagnosis is solved. The diagnosis was that the discipline activates when supplied from
 *outside* the optimism, and a session that always has a reviewer provides no evidence of transfer. exp-5c was
