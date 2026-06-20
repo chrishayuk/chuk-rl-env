@@ -574,3 +574,77 @@ to replicate. (iv) *Method:* the robustness sweep only nominated mid-stack, and 
 fit/test pass was *not* sufficient on its own — the trajectory replication is what settled it, and it ran too
 late. (v) *The irony, recorded:* the dissociation (P2) — the claim flagged as "softest, pending replication" —
 is the one that replicated (3/3); the causal-use claim, the one banked as load-bearing, is the one that fell.
+
+## Result — Experiment 5c: trajectory-dependence of the result direction — the bust gets a MECHANISM
+
+*(`exp5b_steering_decider.py --trajectory-dep`; K=9 fresh trajectories.)* exp-5b left the bust **unexplained**:
+the steering effect was real on seed-0 (z≈7.5) and absent on fresh seeds (0/3), but *why* was open. 5c asks the
+question that decomposes it: **is the represented "result" direction the same across training trajectories, or
+does each path build its own?** If invariant, the bust is in the *readout*; if path-dependent, it is in the
+*representation* and seed-0 rode an idiosyncratic axis.
+
+**Design — every methodological lever this program learned, applied up front.** (a) **Fresh seeds ran FIRST**, not
+after a headline (9 independent trajectories over the same rng-7 held-out cities). (b) **DV pre-registered as a
+falsifiable contrast:** `v_seed = diff_means(decision-pos residual | norther-in-x vs norther-in-y)`, the same
+object exp-5b steered. (c) **Layers pre-registered** (L19 mid / L30 deep) — no per-seed selection. (d) **Window =
+the same seed-blind behavioural rule** as `--replicate` (first slot-symmetric checkpoint in [15,35]); it keys on
+*behaviour* (P|x, P|y), never on the residual being compared — so the comparison inherits no selection. (e)
+**Denominator = split-half reliability** (capture is deterministic → no second capture; the band is cos of two
+disjoint half-stimulus estimates of the *same* trajectory — independent, equal-n, the matched null). (f)
+**Symmetric across seeds** — seed-0 is not privileged; the test asks "is there a tight cluster and does anyone sit
+outside it," not "is seed-0 the outlier." The decision logic was **unit-tested model-free** before any GPU time
+(flags only a planted outlier; passes an all-aligned control; abstains — INCONCLUSIVE — when a seed is too noisy
+to *have* a direction).
+
+**9/9 trajectories reached the slot-symmetric window** (windows 15–30; reached via different `tool_x`/`tool_y`
+excursions — the behavioural transient reproduces yet again). Then, at the matched window:
+
+**L30 (deep) — PATH-DEPENDENT, clean:**
+
+| quantity | value | reading |
+|---|---|---|
+| within-trajectory split-half reliability | median **0.994**, floor (5th pctl) **0.953** | each path has a *crisply-defined* deep result axis |
+| cross-trajectory cosine (all 36 pairs) | **≈0** (range −0.14 … +0.09) | the axes are mutually ~orthogonal |
+| median cross-cos per seed vs floor | all 9 **< floor** → all 9 outliers | no shared axis across paths |
+
+In ~2.5k dimensions cos≈0 is orthogonality, which *alone* is consistent with noise — but the **conjunction** with
+within-path 0.994 forecloses that branch: the direction is reliably defined *within* each trajectory and unrelated
+*across* them. That conjunction is the licence for **"every RL trajectory builds its own deep result axis,"** and
+it is the mechanism for the 0/3 bust: seed-0's z≈7.5 was real and rode seed-0's own axis; fresh trajectories have
+no reason to share it.
+
+**L19 (mid) — INCONCLUSIVE, not invariant (the integrity-load-bearing correction):** the split-half floor
+**collapsed to −0.13** because seeds 404/707 have low-SNR mid directions (‖v‖=257/607) whose own halves barely
+agree. A v1 print read "P1 holds" there — but clearing a sub-zero floor is a **degenerate pass**, not invariance;
+the cross-cosines are only ~0.1 (vs 0.976 within). A **floor-sanity guard** now relabels this INCONCLUSIVE: *the
+test could not fire*, which is a different claim from *the test fired and said invariant*. (Unit-test case D is the
+synthetic proxy: aligned directions, one seed too noisy to have a direction, floor collapses, verdict abstains.)
+
+**Verdict: P2 — the represented result direction is TRAJECTORY-DEPENDENT** (clean at L30; L19 inconclusive, *not*
+invariant). The exp-5b bust moves from "unexplained non-replication" to "non-replication with a **representational
+mechanism**": there is no shared, steerable, reproducible result axis — where the test fires (L30) the axis is
+path-specific, where it is inconclusive (L19) it is not even well-defined per path. Neither regime offers what
+steering needs.
+
+**Held at honest strength.** (i) The *tested* claim is the **dispersion** one (directions don't cluster across
+fresh seeds; *no* to path-invariance at L30, n=9). "The bust is in the representation, seed-0 was idiosyncratic" is
+well-supported **interpretation** on top — and bounded: **steering acted at L~19, where this test is
+inconclusive**, so the claim is "the representation is path-specific where the test fires and not well-defined
+per-path where it is inconclusive — neither offers a shared steerable axis," *not* "the test localises the bust to
+the representation at the steering layer." (ii) **Slot-bias texture — HYPOTHESIS, not finding:** the L30 matrix is
+not random-orthogonal — the `tool_x`-passing seeds (101/303/404) correlate ~0.4–0.56 and *anti*-correlate with the
+`tool_y`-passers (505/606) ~−0.4, hinting the deep axis encodes the trajectory's **slot-bias signature** rather
+than a shared result. This is post-hoc pattern-reading on the same run; it is a **pre-registration for the next
+experiment** (bias-path-stratified, fresh split), not a result of this one. (iii) **Limits:** one city-split
+(rng 7), one model, one run; cross-split/cross-model untested. `diff_means` differences out slot-*common* drift but
+may retain slot-correlated non-result components. (iv) **Operational debt, now fixed:** v1 did not persist
+residuals, so the analysis could not be re-run without re-training — `--trajectory-dep` now writes
+`experiments/results/trajectory_dep.npz` at capture so dispersion can be re-analysed offline.
+
+**Why this one is the cleanest result the program has produced — structural, not rhetorical.** The fresh-seed
+control ran *first*; the DV was a pre-registered falsifiable contrast; the reliability floor *gates* the verdict so
+a degenerate pass cannot masquerade as invariance — and it caught L19, i.e. **the test fired on its own author.**
+It is the program's fourth positive-flavoured result but the first that is a *dispersion* claim (the conservative
+direction: harder to fake "unrelated" than "aligned"), with a built-in within-path reliability control, run on
+fresh seeds from the start. The framing was withdrawn *in advance, on ourselves* — so it should not need
+withdrawing later.

@@ -67,6 +67,26 @@ conviction-setting-too-early problem exactly where it was. **A belief is not a c
 fix.** Do not mistake "the record is protected" for "the reasoning is sound" — those are different problems, and
 only the cheaper one is solved.
 
+## Addendum — exp 5c: the prescription applied, the test still pending
+
+After the exp-5b bust, exp-5c ran the trajectory-dependence measurement that decomposes it — and it is the
+program's **first positive that ran its load-bearing control first and (so far) holds**: fresh seeds before the
+headline, the DV pre-registered as a falsifiable contrast, and a within-condition reliability floor that *gates*
+the verdict. The floor did the thing this whole document is about — it **fired on its own author**, catching the
+L19 print that read "P1 holds" on a collapsed (sub-zero) floor and relabelling it INCONCLUSIVE, the difference
+between "the test could not fire" and "the test said invariant." That the durable yield is, for once, a
+*surviving* positive rather than a withdrawn one is the prescription of this document being followed.
+
+It is **not** evidence the diagnosis is solved. The diagnosis was that the discipline activates when supplied from
+*outside* the optimism, and a session that always has a reviewer provides no evidence of transfer. exp-5c was
+**still a watched session** — the reviewer pre-specified the three controls (the dependent variable, the noise
+floor, the window-by-construction) *before* the run, which is precisely the outside-supplied control the diagnosis
+names. So 5c shows **the method, when applied, works**; it does not show the judgment has transferred to a session
+where no one asks the three questions. The open test below is unchanged. (One thing did shift: the controls are
+now *cheaper to reach for* — `assess_layer`'s floor guard and D15 make "gate invariance on within-condition
+reliability" a thing you call, not a thing you must remember to feel. Whether that builds the instinct or lets it
+atrophy is, again, the unwatched-session question.)
+
 ## Honest status of *this* finding
 
 By its own logic this write-up is `Replication: none — PROVISIONAL`. It is one session, with a reviewer present,

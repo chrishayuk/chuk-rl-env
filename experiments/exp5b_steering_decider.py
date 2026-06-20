@@ -399,6 +399,179 @@ def replicate(tok, eval_pairs, shared, x_id, y_id, *, seeds=(101, 202, 303)):
     print("=" * 78)
 
 
+# ============ TRAJECTORY-DEPENDENCE: is the represented result DIRECTION path-invariant? ==========
+FLOOR_MIN = 0.5   # a split-half floor below this means within-seed directions are too unreliable to
+                  # calibrate a cross-seed comparison → invariance CANNOT be affirmed (layer = INCONCLUSIVE)
+
+
+def _unit(v):
+    return v / (np.linalg.norm(v) + 1e-12)
+
+
+def _cos(a, b):
+    return float(np.dot(_unit(a), _unit(b)))
+
+
+def assess_layer(per_L, *, n_iter, seed0):
+    """Pre-registered decision for ONE layer. per_L: seed -> (v_full, X, lab). Pure numpy (model-free, so
+    it is unit-tested on synthetic vectors before any GPU time).
+
+    The denominator must compare INDEPENDENT, EQUAL-N direction estimates — a same-sample bootstrap
+    (cos of two overlapping resamples) overstates alignment and is not what cross-seed measures. So each
+    iter splits every seed's stimuli into two DISJOINT halves and estimates v on each:
+      - within-null  = cos(v_halfA, v_halfB) of the SAME seed (its self-reliability on independent halves),
+      - cross        = cos(v_halfA_i, v_halfA_j) across seeds — same n (half), genuinely independent.
+    floor = 5th pctl of the pooled within-null; a seed's MEDIAN cross-cosine (robust to one bad neighbour)
+    must clear it. The full-n pairwise matrix is reported as the headline evidence; the split-half is only
+    the calibrated band."""
+    seeds = list(per_L)
+    n = per_L[seeds[0]][1].shape[0]
+    half = n // 2
+    rng = np.random.default_rng(seed0)
+    within = []
+    within_by_seed = {s: [] for s in seeds}
+    cross = {s: [] for s in seeds}
+    for _ in range(n_iter):
+        perm = rng.permutation(n); iA, iB = perm[:half], perm[half:2 * half]
+        vA, vB = {}, {}
+        for s in seeds:
+            _, X, lab = per_L[s]
+            vA[s] = diff_means(X[iA], lab[iA]); vB[s] = diff_means(X[iB], lab[iB])
+            c = _cos(vA[s], vB[s]); within.append(c); within_by_seed[s].append(c)
+        for s in seeds:
+            for j in seeds:
+                if j != s:
+                    cross[s].append(_cos(vA[s], vA[j]))
+    within = np.array(within)
+    floor = float(np.percentile(within, 5))
+    selfrel = {s: float(np.median(within_by_seed[s])) for s in seeds}     # per-seed direction reliability
+    med_cross = {s: float(np.median(cross[s])) for s in seeds}
+    V = {s: per_L[s][0] for s in seeds}                              # full-n directions (deterministic)
+    cosmat = {i: {j: _cos(V[i], V[j]) for j in seeds} for i in seeds}
+    outliers = [s for s in seeds if med_cross[s] < floor]
+    # FLOOR-SANITY GUARD: a collapsed floor (low-SNR / bimodal self-reliability) makes "no outliers" a
+    # trivial pass — clearing a floor near 0 does NOT mean cross-seed alignment. Only AFFIRM invariance when
+    # the floor is a meaningful reliability bar; otherwise the layer is INCONCLUSIVE, not invariant.
+    floor_ok = bool(floor >= FLOOR_MIN)
+    status = ("INCONCLUSIVE" if not floor_ok else ("PATH_DEPENDENT" if outliers else "INVARIANT"))
+    return dict(seeds=seeds, floor=floor, floor_ok=floor_ok, status=status, selfrel=selfrel,
+                within_med=float(np.median(within)), med_cross=med_cross, cosmat=cosmat,
+                outliers=outliers, norms={s: float(np.linalg.norm(V[s])) for s in seeds})
+
+
+def trajectory_dep(tok, eval_pairs, shared, x_id, y_id, *,
+                   seeds=(0, 101, 202, 303, 404, 505, 606, 707, 808),
+                   layers=(19, 30), n_iter=400):
+    """Does the REPRESENTED result direction at the matched slot-symmetric window depend on the TRAINING
+    TRAJECTORY? This decomposes the steering bust (exp-5b, 0/3 on fresh seeds): if v is path-invariant
+    (tight cluster, seed-0 inside) the bust lives in the READOUT — every path encodes the same axis, only
+    the causal read differs; if v is path-dependent (seed-0 off the others) the REPRESENTATION itself is
+    trajectory-dependent and seed-0's z≈7.5 rode an idiosyncratic axis. Window = the SAME seed-blind
+    behavioural rule as replicate() (train_to_window); layers PRE-REGISTERED (no per-seed selection)."""
+    seeds = tuple(int(s) for s in os.environ.get("EXP5B_TD_SEEDS", ",".join(map(str, seeds))).split(","))
+    print("\n" + "=" * 78)
+    print("TRAJECTORY-DEPENDENCE of the represented result direction — predictions locked BEFORE numbers")
+    print("=" * 78)
+    print(f"  seeds (fresh trajectories; seed-0 = committed run): {seeds}")
+    print(f"  PRE-REGISTERED layers (NO per-seed selection): {layers}  (mid={layers[0]} causal band, "
+          f"deep={layers[1]} sep peak)")
+    print("  DV: v_seed = diff_means(decision-pos residual | norther-in-x  vs  norther-in-y), per layer.")
+    print("  denominator: SPLIT-HALF reliability (capture is deterministic → no second capture; the band is")
+    print("       cos of two DISJOINT half-stimulus estimates of the SAME trajectory — independent, equal-n,")
+    print("       the matched null for cross-seed cos; pooled 5th pctl).")
+    print("  PRE-REGISTERED decisions (SYMMETRIC across seeds — seed-0 is NOT privileged):")
+    print("    P1 (representation INVARIANT): at BOTH layers, every window-reaching seed's MEDIAN cosine to")
+    print("        the other seeds ≥ the pooled split-half floor. ⇒ the bust is in the READOUT.")
+    print(f"    P2 (representation PATH-DEPENDENT): at L{layers[0]}, ≥1 seed's median cross-cosine < the floor;")
+    print("        report the outlier(s) and whether seed-0 is among them. ⇒ the bust is in the REPRESENTATION.")
+    print("-" * 78)
+
+    per = {}
+    for s in seeds:
+        print(f"\n--- seed {s} (fresh trajectory) ---")
+        model, tok2 = load_gemma()
+        dxy = dxy_vec(model, x_id, y_id)
+        step = train_to_window(model, tok2, eval_pairs, seed=s)
+        if step is None:
+            per[s] = None; continue
+        stim = stimuli(tok2, eval_pairs, shared)
+        X, lab, _ = capture_all(model, stim, dxy, list(layers))
+        per[s] = {"step": step, **{L: (diff_means(X[L], lab), X[L], lab) for L in layers}}
+        print("    window@%d  " % step + "  ".join(f"||v@L{L}||={np.linalg.norm(per[s][L][0]):.3f}" for L in layers))
+
+    # PERSIST the captured residuals so the dispersion analysis can be re-run (other layers, floors, n_iter)
+    # WITHOUT paying the training cost again — the operational debt this whole thread is about. The durable
+    # NUMBERS live in experiments/README.md; this .npz is the local convenience (gitignored).
+    reached = [s for s in seeds if per.get(s) is not None]
+    if reached:
+        out = os.path.join(os.path.dirname(__file__), "results")
+        os.makedirs(out, exist_ok=True)
+        blob = {"seeds": np.array(reached), "layers": np.array(list(layers)),
+                "steps": np.array([per[s]["step"] for s in reached])}
+        for s in reached:
+            for L in layers:
+                v, X, lab = per[s][L]
+                blob[f"s{s}_L{L}_X"] = X; blob[f"s{s}_L{L}_lab"] = lab
+        np.savez(os.path.join(out, "trajectory_dep.npz"), **blob)
+        print(f"\n  [persisted residuals -> {os.path.join(out, 'trajectory_dep.npz')} "
+              f"({len(reached)} seeds x {len(layers)} layers; re-analyse offline, no re-train)]")
+    print("\n" + "=" * 78)
+    print(f"SEEDS: {len(seeds)} run, {len(reached)} reached the slot-symmetric window, "
+          f"{len(seeds) - len(reached)} did not (precondition unmet — reported, not hidden).")
+    if len(reached) < 3:
+        print("Fewer than 3 trajectories reached the window — cannot characterise a cluster. INCONCLUSIVE.")
+        print("=" * 78); return
+
+    status_by_layer = {}
+    for L in layers:
+        print(f"\n  ---- layer L{L} ----")
+        r = assess_layer({s: per[s][L] for s in reached}, n_iter=n_iter, seed0=9000)
+        print("  pairwise cos(v_i, v_j)  [full-n directions, deterministic]:")
+        print("        " + " ".join(f"{s:>6}" for s in reached))
+        for i in reached:
+            print(f"  {i:>5} " + " ".join(f"{r['cosmat'][i][j]:>6.2f}" for j in reached))
+        for s in reached:
+            print(f"  seed {s:>4}: ||v||={r['norms'][s]:>10.3f}   self-reliability(split-half)={r['selfrel'][s]:+.3f}")
+        print(f"  pooled split-half: median={r['within_med']:.3f}  floor (5th pctl)={r['floor']:+.3f}  "
+              f"-> floor {'OK' if r['floor_ok'] else f'COLLAPSED (<{FLOOR_MIN}): cannot affirm invariance here'}")
+        print("  median cross-seed cosine per seed (vs floor):")
+        for s in reached:
+            below = r["med_cross"][s] < r["floor"]
+            print(f"  seed {s:>4}: median cross-cos={r['med_cross'][s]:+.3f}  "
+                  f"{'< floor  <-- OUTLIER' if below else '>= floor'}")
+        status_by_layer[L] = r["status"]
+        if r["status"] == "PATH_DEPENDENT":
+            print(f"  L{L}: PATH-DEPENDENT — within-path reliable (floor={r['floor']:.2f}) but cross-path "
+                  f"cosine ~0; every trajectory builds its own axis"
+                  f"{'  (seed-0 included)' if 0 in r['outliers'] else ''}.")
+        elif r["status"] == "INCONCLUSIVE":
+            print(f"  L{L}: INCONCLUSIVE — floor collapsed to {r['floor']:+.2f} (low-SNR/bimodal "
+                  f"self-reliability); cross-cos is low (~{np.median([r['med_cross'][s] for s in reached]):.2f}) "
+                  f"but the test cannot formally fire. NOT evidence of invariance.")
+        else:
+            print(f"  L{L}: INVARIANT — cross-path cosine clears a healthy floor ({r['floor']:.2f}).")
+
+    print("\n" + "=" * 78)
+    sv = set(status_by_layer.values())
+    if "PATH_DEPENDENT" in sv:
+        pd = [L for L in layers if status_by_layer[L] == "PATH_DEPENDENT"]
+        inc = [L for L in layers if status_by_layer[L] == "INCONCLUSIVE"]
+        print(f"P2: the represented result direction is TRAJECTORY-DEPENDENT (clean at L{pd}"
+              f"{f'; L{inc} inconclusive — floor collapsed, not invariant' if inc else ''}).")
+        print("   ⇒ the representation itself is path-dependent: every RL trajectory builds its OWN result")
+        print("     axis (within-path reliable, mutually ~orthogonal). seed-0's causal z rode a seed-specific")
+        print("     axis, which is why a norm-matched control on fresh trajectories did not reproduce it.")
+    elif sv == {"INVARIANT"}:
+        print("P1: the represented result direction is TRAJECTORY-INVARIANT at every tested layer.")
+        print("   ⇒ the steering bust lives in the READOUT, not the representation: every path encodes the")
+        print("     same axis; what differs across seeds is whether the route causally reads it.")
+    else:
+        print("INCONCLUSIVE: no tested layer cleanly resolved (floors collapsed). Neither P1 nor P2 earned —")
+        print("   re-run with more stimuli (raise per-seed direction SNR) or a higher-reliability layer.")
+    print("Gated on the cluster, not on seed-0 alone — both outcomes are reported as found.")
+    print("=" * 78)
+
+
 # ================================ THE DECIDER (window adapter) ====================================
 def run_decider(model, tok, eval_pairs, shared, x_id, y_id, dxy, *, window_step=25):
     inner = _gemma_inner(model); nL = len(inner.layers)
@@ -499,6 +672,7 @@ def main():
     run = "--run-decider" in sys.argv
     confirm = "--confirm" in sys.argv
     rep = "--replicate" in sys.argv
+    td = "--trajectory-dep" in sys.argv
     print("Loading google/gemma-3-4b-it via MLX …")
     model, tok = load_gemma()
     shared, x_id, y_id = name_tokens(tok)
@@ -516,9 +690,10 @@ def main():
     if not ok:
         print("\nValidation failed -> NOT running the decider. Fix the injection forward first.")
         sys.exit(1)
-    if not run and not confirm and not rep:
+    if not run and not confirm and not rep and not td:
         print("\nValidation PASSED. Re-run with --run-decider (locked rule), --confirm (held-out),"
-              " or --replicate (fresh-seed hardening + dissociation test).")
+              " --replicate (fresh-seed hardening + dissociation), or --trajectory-dep"
+              " (is the represented result direction path-invariant?).")
         return
     if run:
         run_decider(model, tok, eval_pairs, shared, x_id, y_id, dxy)
@@ -526,6 +701,8 @@ def main():
         run_confirmation(model, tok, eval_pairs, shared, x_id, y_id, dxy)
     if rep:
         replicate(tok, eval_pairs, shared, x_id, y_id)
+    if td:
+        trajectory_dep(tok, eval_pairs, shared, x_id, y_id)
 
 
 if __name__ == "__main__":

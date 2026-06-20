@@ -1,4 +1,4 @@
-# Design decisions (D1–D14)
+# Design decisions (D1–D16)
 
 The decision log for chuk-rl-env. Each entry: the decision, its status, and the why. These
 were worked out iteratively (spec v0.1→v0.11); this is the ratified state. Where a decision
@@ -119,3 +119,27 @@ a greedy approach's optimality gap *grows with n* (0.09→0.25), so the learnabl
 difficulty and curriculum ratchets EASY→VERY_HARD (proven: `solver_demo`, `curriculum_demo`).
 Plateau-at-competence is not a defect — it means the task is learned; for the research objective
 the payoff is the learning *transient* and the before/after residual contrast.
+
+### D15 — An invariance verdict is gated on a within-condition reliability floor. *(Validated)*
+When the test is "does a measured direction cluster across conditions," the comparison is only meaningful
+relative to how reproducible that direction is *within* a condition. So compute a within-condition reliability
+band (here: split-half cosine of two disjoint half-stimulus estimates of the same trajectory) and **require the
+cross-condition alignment to clear a floor derived from it**. The load-bearing half is the failure mode: when the
+floor *collapses* (low-SNR / bimodal self-reliability drags the 5th percentile to ~0 or below), "no outliers" is a
+**degenerate pass** — clearing a sub-zero floor is trivial and does **not** mean alignment. The rule:
+**a pass below the floor is INCONCLUSIVE, not INVARIANT** — "the test could not fire" and "the test fired and said
+invariant" are different claims and must be kept apart. Proven: `exp5b_steering_decider.py::assess_layer` (the
+`FLOOR_MIN` guard), unit-tested (case D: aligned directions, one seed too noisy to *have* a direction → abstains);
+first real catch was exp-5c L19, where a v1 print read "P1 holds" on a floor of −0.13.
+
+### D16 — The scaffold builder stamps the decision index; capture reads the stamp. *(Ratified)*
+For residual capture at a tool-routing decision, the read position must never be re-derived from text or segment
+geometry on replay — a decode→re-encode round trip, a re-applied chat template, or a re-serialised tool result
+shifts the boundary by *k* tokens and silently smears the contrast (a measurement artifact dressed as a finding).
+The invariant: **whatever builds the scaffold knows where the committed-decision token sits, so it stamps that
+index at construction; capture reads the stamped index; an unstamped capture is an error, never an empty contrast.**
+`exp5b`'s `decision_ids` already honours this (`inject_pos = len(pid)+len(sid)−1` is the *current* builder's
+instance of the stamp, not the rule). The general recorder (TITO — segment-tiling, serialize-tool-results-once,
+`assert_identity` over the ids the model actually consumed) is **formalization-in-waiting**: it becomes
+load-bearing only when capture extends past the first decision into post-result turns, and should be built then
+with the explicit-`decision_index` model rather than a geometry-derived boundary policy.

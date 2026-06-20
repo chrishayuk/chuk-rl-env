@@ -39,6 +39,29 @@ things did survive replication: a *weak, sign-consistent, mid-stack* steering te
 trajectories but above the control on only 1; and the *decodability-deep / causality-mid* dissociation, which
 held 3/3. The strong claim collapsed; the soft one promoted.)
 
+**Exp 5c (the bust gets a MECHANISM): the represented result direction is TRAJECTORY-DEPENDENT.** exp-5b left
+*why* the steering busted open — real on seed-0 (z≈7.5), absent on fresh seeds (0/3). 5c decomposes it by asking
+whether the represented "result" direction (`v = diff_means(decision-pos residual | norther-in-x vs -in-y)`, the
+object exp-5b steered) is shared across training trajectories or path-specific — run on **9 fresh trajectories,
+the fresh-seed control FIRST this time**, DV and layers (L19 mid / L30 deep) pre-registered, denominator a
+split-half within-trajectory reliability floor, decision symmetric across seeds. **At L30 (deep): within-path
+reliability is 0.994 (each path has a crisply-defined deep axis) but cross-path cosine is ≈0 on all 36 pairs —
+every trajectory builds its OWN deep result axis, mutually ~orthogonal.** The conjunction (reliable within,
+orthogonal across) is what licenses the claim and forecloses "just noise." So seed-0's z≈7.5 was real and rode
+*seed-0's* axis; fresh trajectories share no axis to reproduce it — the bust is in the **representation**, not the
+readout. (At L19 the split-half floor *collapsed* — seeds 404/707 have low-SNR mid directions — so the formal test
+is **INCONCLUSIVE there, not invariant**; a floor-sanity guard now keeps a degenerate pass from printing as
+"invariant," and L19 was its first catch — the test firing on its own author.) Held at honest strength: the
+*tested* claim is the **dispersion** one (directions don't cluster, n=9); "the bust is in the representation"
+is well-supported interpretation, bounded by the fact that **steering acted at L~19 where the test is
+inconclusive** — the representation is path-specific where the test fires (L30) and not well-defined per-path where
+it isn't (L19), and *neither* offers a shared steerable axis. A post-hoc slot-bias texture (the `tool_x`-passers'
+deep axes correlate and anti-correlate with the `tool_y`-passers') is a **hypothesis pre-registering the next
+experiment**, not a finding. This is the program's first *dispersion*-flavoured positive — the conservative
+direction, with a built-in reliability control and fresh seeds gating it — so the bust upgrades from "unexplained
+non-replication" to "non-replication with a representational mechanism." (Full numbers:
+[`experiments/README.md`](../experiments/README.md), exp 5c.)
+
 *Held honest (the discipline, applied to our own positive):* the **depth/downstream** characterization is
 **not** separately established — both depth statistics (crossover, centroid) wash out at n≥60 (the deep
 coastal and shallow drive_left references stop separating: a low-threshold crossover collapses toward L1,

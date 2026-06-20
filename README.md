@@ -150,8 +150,14 @@ doesn't). The "transient" is **oscillation between slot-bias attractors** (`tool
 picked on both slots → not a shortcut), so **RL can transiently elicit the genuine comparison — it just
 doesn't hold it.** Un-downgraded and solid: the **bound** (knowledge-keyed = no learnable middle), the
 far/close fact-known structure (the model *can* compare on wide gaps), and the **method** (confound-specific
-gates — which caught this one too, one step late). Open: the steering test (does the decode direction
-*causally* move the choice logits?) on the 15–35 window.
+gates — which caught this one too, one step late). **Exp 5b ran the steering test and the causal-routing
+headline BUSTED** (z≈7.5 on seed-0, 0/3 on fresh seeds — seed-0 was the outlier; committed before its
+replication ran, the method-error logged). **Exp 5c then gave the bust a mechanism: the represented result
+direction is TRAJECTORY-DEPENDENT** — across 9 fresh trajectories the deep (L30) result axis is reliable
+*within* each path (split-half 0.994) but mutually ~orthogonal *across* paths (cross-cos ≈0), so every
+trajectory builds its own axis and seed-0's effect rode an idiosyncratic one. The first *dispersion*-flavoured
+positive in the program (fresh seeds first, DV pre-registered, a reliability floor that gates the verdict and
+caught a degenerate mid-stack pass) — framing withdrawn in advance, on ourselves.
 
 ## Working discipline
 

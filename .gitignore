@@ -10,3 +10,5 @@ dist/
 # local capture artifacts (pins are regenerated; not source of truth)
 /tmp/chuk_geocoder_pin.json
 *.pin.json
+# persisted residuals for offline re-analysis (numbers of record live in experiments/README.md)
+experiments/results/
