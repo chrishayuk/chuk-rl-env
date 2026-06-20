@@ -78,21 +78,35 @@ is NOT robust.** The terminal run (`--decompose`, a **third** fresh split 31 at 
 residuals at L19+L30) answered the question the whole arc was built for — *after removing the bias component, is there
 any shared compositional "result" axis?* — with the decomposition null **designed on synthetic data first** (the
 parametric MC null was rejected as mis-specifiable; the test is a model-free split-half floor on bias-projected
-residuals, unit-tested for projection-robustness). Three results: **(1) TERMINAL = NO shared axis** — residuals are
-crisply reliable within each trajectory (0.998) but cross-trajectory cosine is +0.11 ≪ the 0.99 floor: after removing
-bias, the residuals **don't align at all**, so there is **no shared compositional result direction** — the deep
-contrast is path-specific, full stop. **(2) L19 RESOLVES path-dependent** — the pre-registered SNR gamble (held=24,
-fixed before seeing L19) lifted its floor from −0.13 (collapsed, 5c) to +0.975, and the steering layer is now
-**path-dependent too**, completing the mechanism at the layer where steering acted. **(3) 5d's bias-organization does
-NOT robustly replicate** — split 31 gives within +0.12, cross −0.04, **p=0.058 (NS)** vs 5d's split-23 p=0.003:
-directionally consistent but weak and not significant, so **"the deep axis *is* a slot-bias signature" was overstated
-on one split** — the robust fact is path-dependence; slot-bias is a weak, split-dependent component of it. The terminal
-"no shared axis" is independent of that downgrade (cross ≪ floor regardless of the bias axis). The program's recurring
-"positive weakens on replication" caught itself again — this time by a **pre-planned** control, not a reviewer.
-**Terminal answer of the whole program:** compositional routing yields a behavioural transient whose representational
-correlate is **path-dependent at every tested layer with no shared computed-result axis** — per-trajectory
-representations, not a sharpenable shared substrate. The compositional-result hypothesis is answered in the *negative*,
-controls-first. (Full numbers: [`experiments/README.md`](../experiments/README.md), exp 5e.)
+residuals, unit-tested for projection-robustness). Three results: **(1) TERMINAL = no shared aligned DIRECTION**
+— cross-trajectory cosine +0.11 ≪ the 0.99 floor (no single shared axis). *(Originally written as "no shared
+substrate, settled in the negative" — **downgraded**, see the correction below; the cosine cannot reach the
+substrate claim.)* **(2) L19 RESOLVES path-dependent** — the pre-registered SNR gamble (held=24, fixed before seeing
+L19) lifted its floor from −0.13 (collapsed, 5c) to +0.975, and the steering layer is now **path-dependent too**,
+completing the mechanism at the layer where steering acted. **(3) 5d's bias-organization does NOT robustly
+replicate** — split 31 gives within +0.12, cross −0.04, **p=0.058 (NS)** vs 5d's split-23 p=0.003: directionally
+consistent but weak and not significant, so **"the deep axis *is* a slot-bias signature" was overstated on one
+split** — slot-bias is a weak, split-dependent component of the robust path-dependence. (5d's downgrade was caught by
+a *pre-planned* control; the terminal over-claim below was not.)
+
+**[CORRECTION — terminal SUBSTRATE claim withdrawn (reviewer-caught; audit `experiments/decompose_subspace.py`).]**
+The terminal cosine is between *mean residual directions* — blind to a shared low-dim *subspace* at large angles. Two
+offline audits on the persisted residuals: **(a)** the participation ratio of the N=10 residual directions is 5.4/10
+raw (so the cosine missed shared structure), but the residual is **magnitude-dominated** (top-PC 91% var, corr 0.87
+with stimulus norm; the diff-means DV aligns cos≈1.0 with that scale axis); **de-confounded** (unit-norm per stimulus)
+PR rises to **7.6/10** — mostly path-specific, the raw shared subspace was largely the scaling nuisance, a *modest*
+non-magnitude shared component remaining. **(b)** Path-dependence **survives** de-confounding (cross-traj cosine stays
+~0 with magnitude removed) — it is **not** a scale artifact. So the corrected terminal answer: **path-dependence
+robust; no single shared result direction; de-confounded the result representation is mostly path-specific (PR ~7.6/10)
+with a modest shared subspace — leans negative but is NOT settled**, and the raw 5e metric was magnitude-confounded.
+A real substrate verdict needs a de-confounded DV + a subspace null — a further experiment.
+
+**Terminal state of the program (honest):** *knowledge-keyed* routing has no learnable middle (the wall);
+*compositional* routing yields a behavioural transient whose representational correlate is **robustly path-dependent at
+every tested layer (survives de-confounding)** with **no single shared computed-result direction** — RL produces
+mostly per-trajectory representations. The stronger "no sharpenable shared *substrate*" is **not** established; the
+substrate question is left **open**, not closed. The robust, thrice-replicated, de-confounding-surviving finding is
+**path-dependence**. (Full numbers: [`experiments/README.md`](../experiments/README.md), exp 5e + the subspace audit.)
 
 *Held honest (the discipline, applied to our own positive):* the **depth/downstream** characterization is
 **not** separately established — both depth statistics (crossover, centroid) wash out at n≥60 (the deep

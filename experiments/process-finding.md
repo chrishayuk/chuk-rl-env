@@ -93,10 +93,25 @@ a pre-registered item *before* the run, so the downgrade came from a control alr
 reacting to a commit. Second, it was caught **one split earlier than the historical pattern** — 5d was committed as
 "confirmed," but with a replication already scheduled, so the overclaim lived for one experiment, not until external
 review. The optimism still over-reached (5d's headline); the *system around it* caught the over-reach sooner and from
-inside the plan. So the honest tally is **not** "three surviving positives": it is **one robust positive (5c
-dispersion, now thrice-replicated), one robust terminal negative (5e: no shared result axis), and one downgraded
-overclaim (5d bias-organization)** — with the downgrade self-inflicted by a scheduled control. That is the discipline
-working better, not the optimism being cured.
+inside the plan. So the tally looked like **one robust positive (5c dispersion), one robust terminal negative (5e: no
+shared result axis), and one self-downgraded overclaim (5d)** — the discipline working better.
+
+**Then the reviewer downgraded 5e's terminal claim too — and *that* is the sharper lesson, because a scheduled control
+did not catch it.** 5e's "no sharpenable shared substrate, settled in the negative" rested on a **cosine** between mean
+residual directions, which is blind to a shared *subspace*, and on a residual that turned out **magnitude-confounded**
+(the DV aligns cos≈1.0 with the per-stimulus scale axis). A subspace + de-confounding audit (`decompose_subspace.py`,
+offline on the persisted residuals) showed the substrate claim was over-reached: de-confounded, the directions are
+*mostly* path-specific but the question is **open, not settled** (path-dependence itself survives — that one is real).
+The point is **where the catch came from**: 5d's downgrade was self-inflicted by a *pre-planned* control, but **none of
+5e's scheduled controls asked "does the metric license the headline,"** so the substrate over-claim slipped all of them
+and needed the **reviewer**. The two failures are different species — 5d was *replication* (a control catches it if you
+schedule one), 5e was *construct validity* (the statistic doesn't measure what the headline says, which no replication
+of the same statistic can catch). The scheduled-control machinery is necessary but it is **blind to its own
+metric being wrong**, and that blindness was again covered from outside the optimism. So the corrected honest tally:
+**one robust positive (5c, thrice-replicated, survives de-confounding), one downgraded overclaim (5d, self-caught),
+and one over-reached terminal claim (5e substrate, reviewer-caught, withdrawn to "leans negative, open").** The
+diagnosis is *not* solved: the system catches the failure modes it was built to catch and remains exposed on the ones
+it wasn't — here, that the load-bearing number can be the wrong number.
 
 It is **not** evidence the diagnosis is solved. The diagnosis was that the discipline activates when supplied from
 *outside* the optimism, and a session that always has a reviewer provides no evidence of transfer. exp-5c was

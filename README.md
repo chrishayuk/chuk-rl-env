@@ -161,14 +161,17 @@ caught a degenerate mid-stack pass) — framing withdrawn in advance, on ourselv
 (the dispersion looked organized by which slot-bias each path passed through); exp 5d CONFIRMED it out-of-sample**
 on a fresh city split (within-bias cos +0.31, cross-bias −0.24, label-permutation p=0.003): the deep axis looked
 substantially a **slot-bias signature**. **Exp 5e (the terminal run — a third split at 2.5× stimuli) CLOSES the arc:**
-(i) the **terminal question** — after removing bias, is there a shared "result" axis? — is answered **NO** (residuals
-reliable 0.998 but cross-trajectory +0.11 ≪ floor 0.99: path-specific, no shared compositional direction); (ii) **L19
-resolves PATH-DEPENDENT** (the SNR gamble lifted its floor −0.13→+0.975 — the steering layer is path-specific too,
-completing the mechanism); (iii) **5d's bias-organization is DOWNGRADED** — it did *not* robustly replicate (split-31
-p=0.058, NS), so "the deep axis *is* a bias signature" was overstated on one split; the robust fact is path-dependence,
-of which bias is a weak, split-dependent component. **Terminal answer:** compositional routing is a behavioural
-transient with **no shared computed-result axis** — per-trajectory representations, not a sharpenable substrate; the
-compositional-result hypothesis is settled in the negative, controls-first.
+(i) the **terminal question** — after removing bias, is there a shared "result" direction? — no single shared
+**axis** (cross-trajectory +0.11 ≪ floor 0.99); (ii) **L19 resolves PATH-DEPENDENT** (the SNR gamble lifted its floor
+−0.13→+0.975 — the steering layer is path-specific too, completing the mechanism); (iii) **5d's bias-organization is
+DOWNGRADED** — it did *not* robustly replicate (split-31 p=0.058, NS). **A reviewer-caught correction (audit
+`experiments/decompose_subspace.py`) then withdrew the stronger terminal claim:** the cosine is blind to a shared
+*subspace*, and the residual is magnitude-confounded (DV aligns cos≈1.0 with the per-stimulus scale axis); **de-confounded**,
+the result directions are *mostly* path-specific (participation ratio ~7.6/10) with a modest shared component —
+**path-dependence survives de-confounding (real, not scale), but "no sharpenable shared substrate, settled" is
+withdrawn; the substrate question is left OPEN.** **Robust terminal state:** compositional routing is a behavioural
+transient with a **robustly path-dependent** representational correlate and **no single shared computed-result axis** —
+mostly per-trajectory representations; the *substrate* question is open, not settled.
 
 ## Working discipline
 

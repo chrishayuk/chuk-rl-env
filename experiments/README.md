@@ -744,7 +744,30 @@ the bias axis captured.
 config (10/12; held=24/split-31 makes the window harder), reported not hidden. (iii) The 5d downgrade is the load-bearing
 honesty: the bias-organization is the part that *didn't* survive the third split.
 
-**The arc's terminal answer:** *knowledge-keyed* routing has no learnable middle (the wall); *compositional* routing
-gives a behavioural transient whose representational correlate is **path-dependent at every tested layer (L19+L30) with
-NO shared computed-result axis** — what RL produces is per-trajectory representations, not a sharpenable shared
-substrate. The compositional-result-substrate hypothesis is answered in the **negative**, with the controls run first.
+**The arc's terminal answer (as corrected below):** *knowledge-keyed* routing has no learnable middle (the wall);
+*compositional* routing gives a behavioural transient whose representational correlate is **robustly path-dependent at
+every tested layer (L19+L30)** with **no single shared computed-result *direction*** — what RL produces leans toward
+per-trajectory representations. *(The stronger "no sharpenable shared **substrate**, settled in the negative" is
+**withdrawn** — see the correction immediately below; the substrate question is left open, not settled.)*
+
+**[CORRECTED — the terminal SUBSTRATE claim is downgraded (reviewer-caught). Audit: `decompose_subspace.py`.]**
+The terminal cross-statistic was a **cosine between per-trajectory mean residual directions** — it rules out a single
+shared *aligned axis* but is **blind to a shared low-dim subspace** occupied at mutually large angles. Two model-free
+offline audits on the persisted residuals (no re-training):
+- **Subspace (participation ratio of the N=10 residual directions).** Raw PR = **5.4/10** (L30) — *not* full-rank, so
+  the cosine missed shared structure. But the within-trajectory residual is **magnitude-dominated** (top-PC = 91% var,
+  corr 0.87 with stimulus norm; the diff-means DV aligns cos≈1.0 with that scale axis) — a scaling nuisance. **De-confounded**
+  (unit-norm each per-stimulus residual to remove magnitude), PR rises to **7.6/10** — *mostly* path-specific, the raw
+  "shared subspace" was largely the nuisance, with only a **modest** non-magnitude shared component remaining.
+- **Path-dependence SURVIVES de-confounding** — cross-trajectory cosine stays ~0 with magnitude removed (L30 0.035→0.053,
+  L19 0.13→0.18). So **path-dependence is real, not a scale artifact** (the one claim that stands unqualified).
+
+So the corrected terminal reading: **path-dependence robust; no single shared result direction; de-confounded the
+directions are mostly path-specific (PR ~7.6/10) with a modest shared subspace — leans negative but NOT settled, and
+the raw metric was magnitude-confounded.** Earning a real substrate verdict needs a de-confounded DV (magnitude
+regressed out) + a subspace measure with a proper null — a further experiment. **Process note:** unlike 5d (whose
+downgrade a *pre-planned* control caught), this substrate over-claim slipped every scheduled control and needed the
+**reviewer** — none of the controls asked "does the metric license the headline." The transfer question stays open.
+
+The compositional-result-substrate hypothesis **leans** negative (path-specific, no shared axis) but is **not settled**;
+path-dependence is the robust, thrice-replicated, de-confounding-surviving finding.
