@@ -164,18 +164,33 @@ substantially a **slot-bias signature**. **Exp 5e (the terminal run — a third 
 (i) the **terminal question** — after removing bias, is there a shared "result" direction? — no single shared
 **axis** (cross-trajectory +0.11 ≪ floor 0.99); (ii) **L19 resolves PATH-DEPENDENT** (the SNR gamble lifted its floor
 −0.13→+0.975 — the steering layer is path-specific too, completing the mechanism); (iii) **5d's bias-organization is
-DOWNGRADED** — it did *not* robustly replicate (split-31 p=0.058, NS). **A reviewer-caught correction (audit
-`experiments/decompose_subspace.py`) then withdrew the stronger terminal claim:** the cosine is blind to a shared
-*subspace*, and the residual is magnitude-confounded (DV aligns cos≈1.0 with the per-stimulus scale axis); **de-confounded**,
-the result directions are *mostly* path-specific (participation ratio ~7.6/10, leave-one-out stable) and the proper
-subspace instrument (principal angles between contrast subspaces) finds them **near-orthogonal** — path-specific at the
-subspace level too. **Path-dependence survives de-confounding (real, not scale); "no sharpenable shared substrate,
-settled" is withdrawn — the evidence leans negative, but scored against a random null whose *strength* is pending a
-base-model baseline, with a weak above-null component (possibly a position×operand confound) on one split/model — so
-the substrate question is OPEN.** The purpose-built verdict is specced in [`experiments/exp5f_spec.md`](experiments/exp5f_spec.md).
-**Robust terminal state:** compositional routing is a behavioural transient with a **robustly path-dependent**
-representational correlate and **no single shared computed-result axis** — mostly per-trajectory representations; the
-*substrate* question is open (leaning negative), not settled.
+DOWNGRADED** — it did *not* robustly replicate (split-31 p=0.058, NS). **A reviewer-caught correction, then a floor-discipline fix (audit `experiments/decompose_subspace.py`, repairing the
+random-null regression `4f36ac8`), replaced the cosine-only terminal test:** the cosine is blind to a shared *subspace*,
+and the diff-means DV is magnitude-confounded (cos≈1.0 with the per-stimulus scale axis, 76–91% of within-trajectory
+variance). Re-tested with principal angles between per-trajectory contrast subspaces — magnitude- and common-mode-
+removed — and, the load-bearing fix, **floored by within-trajectory split-half reliability, NOT a random-subspace null**
+(which is pinned near N by dimensionality and only *reads* as conservative; the same mis-specifiable-null error D15
+closed for the cosine, re-entered at the subspace site). **Floored result (split 31, N=10, 50 pairs/traj):**
+cross-trajectory contrast-subspace overlap **0.006–0.030 (mean cos²)** sits **~15–90× below** the within-trajectory
+reliability floor **0.49–0.57** (conservative — half-data per side), robust across L19+L30, k=3 and k=5 (both
+identifiable, 8:1 and 5:1 contrasts-per-half; co-witnesses for the binary call only, no rank/dimension claim), and both
+de-confounds. A single *fully* shared axis would register mean cos² ≈ 0.33 (k=3)/0.20 (k=5); observed ≪ both, so **no
+shared learned subspace at the reliability level — decisively path-specific.** **What this settles, and what it does
+not:** it retires the random-null framing and settles the shared-*subspace* question **negative on this capture** at the
+reliability level; it does **not** dissolve the residual — the small above-pure-independence component (cross ≈0.006–0.03
+vs ≈0.001 for random k=3 subspaces, i.e. ~6–18×) is exactly the **weak shared signal** 5e flagged, and the most likely
+source is a base-model **position×operand** interaction (the per-pair city-swap cancels the operand *only* if the base
+model encodes a city symmetrically across slots). Offline geometry cannot separate base-model confound leakage from a
+weak learned component; the **base-model contrast control** can. **So the substrate question stays OPEN on one axis
+only** — is that residual confound or learned — and the purpose-built verdict is specced in
+[`experiments/exp5f_spec.md`](experiments/exp5f_spec.md) (parked, behind E4; its reliability-floor mandate is the fix
+just applied). **SHARPENABLE is out of scope:** no offline residual statistic (cosine / PR / CKA / principal angles)
+touches whether RL could concentrate computation onto a shared component — a trainability question requiring an
+intervention. **Robust terminal state:** compositional routing is a behavioural transient with a **robustly
+path-dependent** representational correlate, **no single shared computed-result axis** (cosine) and **no shared learned
+subspace above reliability** (floored principal angles) — mostly per-trajectory; the substrate question is
+**settled-negative on this capture** at the reliability level, **open** only on whether the weak residual is base-model
+confound vs learned (exp5f), not settled globally.
 
 ## Working discipline
 
